@@ -168,6 +168,9 @@ h1 {
   line-height: 1.15;
   margin: 0 0 10px;
 }
+footer p {
+  margin: 0;
+}
 .hero-copy > p:last-child {
   margin: 0;
   color: #c2d0db;
@@ -439,9 +442,6 @@ footer {
   color: var(--muted);
   font-size: 14px;
   margin-top: 12px;
-}
-footer p {
-  margin: 0;
 }
 footer strong {
   color: #dde3e9;

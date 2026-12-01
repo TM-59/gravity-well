@@ -149,6 +149,14 @@ select {
 button:hover {
   border-color: var(--cyan);
 }
+select {
+  width: 100%;
+}
+footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
 button:focus-visible,
 select:focus-visible,
 a:focus-visible {
@@ -212,9 +220,6 @@ input:focus-visible {
 .primary-b {
   color: #b5a2ee;
 }
-select {
-  width: 100%;
-}
 #run-status {
   color: var(--cyan);
   border-left: 2px solid var(--cyan);
@@ -264,22 +269,17 @@ td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
 }
-th:first-child,
-td:first-child {
-  text-align: left;
-}
 th {
   color: var(--muted);
   font-weight: 500;
 }
+th:first-child,
+td:first-child {
+  text-align: left;
+}
 footer {
   font-size: 14px;
   margin-top: 28px;
-}
-footer a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
 }
 @media (max-width: 780px) {
   header {
