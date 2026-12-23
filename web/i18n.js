@@ -16,6 +16,17 @@ export const OBS = {
     play: 'Play music',
     'mute-on': 'Music on · N mutes',
     'mute-off': 'Music off · N plays',
+    'burst-cleared': 'LEG {n} / 5 CLEARED',
+    'burst-matched': 'ON THE RING · ORBIT MATCHED',
+    'res-leg': 'LEG {n} / 5 CLEARED',
+    'res-reached': 'Leg {n} / 5 reached',
+    'res-quay': 'THE ICE RUN · 5 / 5 LEGS FLOWN',
+    'res-tank': 'Tank left',
+    'res-tows': 'Tows (each one a failure)',
+    'res-red': 'In the red',
+    'res-clock': 'Mission clock',
+    'legend-gauge':
+      'Corner gauge: tank (outer, red line) · ring fit (inner) · match error L/T (centre) · legs',
   },
   ja: {
     lang: 'English',
@@ -27,6 +38,17 @@ export const OBS = {
     play: '音楽を流す',
     'mute-on': '音楽あり · N で消す',
     'mute-off': '音楽なし · N で流す',
+    'burst-cleared': '区間 {n} / 5 達成',
+    'burst-matched': '目標輪に乗った · 軌道が一致',
+    'res-leg': '区間 {n} / 5 達成',
+    'res-reached': '区間 {n} / 5 に到達',
+    'res-quay': '氷の航行 · 5 / 5 区間を飛んだ',
+    'res-tank': 'タンクの残り',
+    'res-tows': '救援(1 回ごとに失敗)',
+    'res-red': '赤の時間',
+    'res-clock': '航行の時計',
+    'legend-gauge':
+      '隅の計器: タンク(外の輪・赤の線)・目標輪との近さ(内の輪)・一致の誤差 L/T(中央)・区間',
   },
 };
 
