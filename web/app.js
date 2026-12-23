@@ -1179,6 +1179,8 @@ onLang(() => {
   relabeling = false;
 });
 onLang((lang) => {
+  $as('lab-link', HTMLAnchorElement).href =
+    lang === 'ja' ? 'lagrange.html?lang=ja' : 'lagrange.html';
   langButton.textContent = obs('lang');
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
