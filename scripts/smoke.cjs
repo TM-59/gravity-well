@@ -296,6 +296,10 @@ async function run() {
   );
   check(ice.heavyQuiet === 3, 'heavy scenes shown on a dark panel with no banner, before or after');
   check(/empty pod is still clamped/.test(ice.endingText ?? ''), 'the turned-back ending is shown');
+  check(
+    (await observe(page)).coach.seen.includes('voyage'),
+    'the ice run lesson finishes on real raise, coast and match',
+  );
   const held = await flyIceRun(page, { route: 0, ilse: 1, shots: false });
   check(
     held.ending === 1 && /last call cut off/.test(held.endingText ?? ''),
@@ -377,6 +381,47 @@ async function run() {
   await mobile.evaluate(() => scrollTo(0, 0));
   await capture(mobile, 'mobile');
   await mobile.close();
+  // The walk-through (#73–#75, docs/tutorial.md): each card waits for real input that reaches the C engine.
+  const learn = await context.newPage();
+  await ready(learn, `${origin}/`);
+  await learn.getByRole('button', { name: 'Take control' }).click();
+  await learn.clock.runFor(100);
+  check(await learn.locator('#coach').isVisible(), 'the first flight shows the coach card');
+  check(
+    await learn.locator('[data-control="left"].coach-target').isVisible(),
+    'the first card lights the turn control',
+  );
+  check((await observe(learn)).coach.step === 0, 'the card waits until you turn');
+  await learn.clock.runFor(2000);
+  check((await observe(learn)).coach.step === 0, 'waiting alone does not move the card');
+  await learn.keyboard.down('a');
+  await learn.clock.runFor(900);
+  await learn.keyboard.up('a');
+  await learn.clock.runFor(900);
+  check((await observe(learn)).coach.step === 1, 'a real turn moves to the burn card');
+  await learn.keyboard.down('w');
+  await learn.clock.runFor(900);
+  await learn.keyboard.up('w');
+  await learn.clock.runFor(3500);
+  check((await observe(learn)).coach.step === 3, 'a burn and a coast move to the reset card');
+  await learn.locator('#reset').click();
+  await learn.clock.runFor(900);
+  check((await observe(learn)).coach.seen.includes('flight'), 'reset finishes the flight lesson');
+  check(await learn.locator('#coach').isHidden(), 'a finished lesson leaves the chart');
+  await learn.getByRole('button', { name: 'Watch a Hohmann transfer' }).click();
+  await learn.clock.runFor(200);
+  check((await observe(learn)).coach.lesson === 'demo', 'the demonstration has its own lesson');
+  await learn.locator('#coach-skip').click();
+  await learn.clock.runFor(200);
+  check(
+    (await observe(learn)).coach.seen.includes('demo') &&
+      (await learn.locator('#coach').isHidden()),
+    'Skip ends a lesson and remembers it for the tab',
+  );
+  await learn.reload();
+  await learn.waitForFunction(() => window.orbitView?.snapshot);
+  check((await observe(learn)).coach.seen.length === 0, 'what was read is not stored');
+  await learn.close();
   // Languages (#69, docs/i18n.md): ?lang=ja words the moved parts in Japanese, marks the rest English,
   // and the switch returns to English. Nothing is stored, so a plain reload is English again.
   const ja = await context.newPage();
