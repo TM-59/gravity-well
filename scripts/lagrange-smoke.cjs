@@ -286,6 +286,35 @@ async function run() {
   await failure.getByRole('status').filter({ hasText: 'Could not load the C engine' }).waitFor();
   check(await failure.locator('#l4').isDisabled(), 'engine failure keeps controls disabled');
   await failure.close();
+  // C5 #82: ?lang=ja words the whole lab, the switch returns to English and the way back keeps the language.
+  const ja = await browser.newPage();
+  ja.on('pageerror', (e) => errors.push(e.message));
+  await ja.goto(`${origin}/lagrange.html?lang=ja`);
+  await ja.waitForFunction(() => window.lagrangeView?.snapshot);
+  check((await ja.getAttribute('html', 'lang')) === 'ja', 'the lab is Japanese under ?lang=ja');
+  check((await ja.textContent('h1')) === '並んで回れる 5 つの場所。', 'the lab title in Japanese');
+  check(
+    (await ja.textContent('#run-status')) === '準備できた / 時間は止まっている',
+    'the run status in Japanese',
+  );
+  check((await ja.textContent('[data-i18n="lb-c"]')) === '旅人の C', 'the traveller C in Japanese');
+  check((await ja.locator('main [lang="en"]').count()) === 0, 'no English section left in the lab');
+  check(
+    (await ja.getAttribute('#back', 'href')) === './?lang=ja',
+    'the way back keeps the language',
+  );
+  await ja.getByRole('button', { name: 'L1 を通る' }).click();
+  check(
+    (await ja.textContent('#experiment')) === 'L1 の門を通る。',
+    'a Japanese preset runs the same C lab',
+  );
+  await ja.click('#lang');
+  check(
+    (await ja.textContent('h1')) === 'Five places to keep pace.',
+    'the switch returns the lab to English',
+  );
+  check((await ja.getAttribute('#back', 'href')) === './', 'the English way back has no language');
+  await ja.close();
   check(errors.length === 0, `browser errors: ${errors.join(';')}`);
   check(external.length === 0, 'no external requests');
   const result = {
