@@ -25,6 +25,29 @@ export const OBS = {
     'res-tows': 'Tows (each one a failure)',
     'res-red': 'In the red',
     'res-clock': 'Mission clock',
+    'coach-skip': 'Skip',
+    'coach-f-turn':
+      'Hold A or D (↶ ↷) to turn the nose. The tug turns, but it keeps drifting the same way.',
+    'coach-f-burn': 'Hold W (THRUST) to burn. Only a burn changes the velocity arrow (cyan ↗).',
+    'coach-f-drift':
+      'Let go and coast. The nose and the velocity arrow point different ways; the orbit is computed in C.',
+    'coach-f-reset': 'Reset puts the tug back on its first orbit. Try it once.',
+    'coach-d-first':
+      'Star only here: the moon does not pull. Watch the first impulse stretch the circle into an ellipse.',
+    'coach-d-coast': 'Engine off. The tug falls along the ellipse to its farthest point, radius 2.',
+    'coach-d-second':
+      'The second impulse matches circular speed: a new orbit at radius 2. Both impulses come from the C.',
+    'coach-d-reset': 'Reset to watch the two burns again.',
+    'coach-v-raise':
+      'Hold W (RAISE) until the dashed orbit touches the green ring. S (LOWER) brings it down.',
+    'coach-v-coast': 'Let go and coast out to the green ring.',
+    'coach-v-match':
+      'On the ring, hold M (MATCH) until the orbit is round. M is match; N is the music.',
+    'first-red': 'The tank is in the red: every burn now spends ice you were meant to deliver.',
+    'first-tow': 'A tow: Lamp Quay sent fuel. It saves the run, and it counts as a failure.',
+    'first-drift': 'The engine is dead. A drone with fuel is on its way; wait for it.',
+    'coach-close': 'Press the answer to close the conversation and fly on.',
+    'coach-choose': 'Two answers: the choice is yours. Nothing picks for you.',
     'legend-gauge':
       'Corner gauge: tank (outer, red line) · ring fit (inner) · match error L/T (centre) · legs',
   },
@@ -47,6 +70,24 @@ export const OBS = {
     'res-tows': '救援(1 回ごとに失敗)',
     'res-red': '赤の時間',
     'res-clock': '航行の時計',
+    'coach-skip': '飛ばす',
+    'coach-f-turn': 'A か D(↶ ↷)を押し続けて船首を回す。船は回るが、進む向きは変わらない。',
+    'coach-f-burn': 'W(噴射)を押し続ける。速度の矢印(青 ↗)を変えるのは噴射だけ。',
+    'coach-f-drift': '手を離して慣性で進む。船首と速度の矢印は別の向き。軌道は C が計算する。',
+    'coach-f-reset': 'リセットで船は最初の軌道に戻る。1 回試す。',
+    'coach-d-first': 'ここは星だけ(月は引かない)。1 回目の噴射で円が楕円に伸びるのを見る。',
+    'coach-d-coast': 'エンジンは止まる。船は楕円に沿っていちばん遠い点、半径 2 まで落ちていく。',
+    'coach-d-second':
+      '2 回目の噴射で円の速さに合わせ、半径 2 の新しい軌道に乗る。2 回とも C の計算。',
+    'coach-d-reset': 'リセットすると 2 回の噴射をもう一度見られる。',
+    'coach-v-raise': 'W(上げる)を押し続け、点線の軌道を緑の輪に届かせる。S(下げる)で下がる。',
+    'coach-v-coast': '手を離して、緑の輪まで慣性で進む。',
+    'coach-v-match': '輪の上で M(合わせる)を押し続け、軌道を丸くする。M は合わせる、N は音楽。',
+    'first-red': 'タンクが赤に入った。ここからの噴射は、届けるはずの氷を使う。',
+    'first-tow': '救援: Lamp Quay が燃料を送った。航行は続くが、失敗として数える。',
+    'first-drift': 'エンジンが止まった。燃料を積んだドローンが向かっている。待つ。',
+    'coach-close': '答えを押すと会話が閉じ、航行に戻る。',
+    'coach-choose': '答えは 2 つ。選ぶのはあなた。何も代わりに選ばない。',
     'legend-gauge':
       '隅の計器: タンク(外の輪・赤の線)・目標輪との近さ(内の輪)・一致の誤差 L/T(中央)・区間',
   },
