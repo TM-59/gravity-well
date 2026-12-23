@@ -116,6 +116,8 @@ interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   result: string | null;
   /** The walk-through: running lesson, its step and the lessons read in this tab (#73–#75). */
   coach: { lesson: string | null; step: number; seen: string[] };
+  /** Where the Japanese scenes do not pair one to one with the English (#80); empty when all are translated. */
+  untranslated: string[];
   /** Where the chart was drawn (CSS px): star, radius of the drawn extent and the corner gauge (#85). */
   layout: {
     cx: number;

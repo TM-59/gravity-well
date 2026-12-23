@@ -192,6 +192,17 @@ export const OBS = {
     'ring-quay': 'LAMP QUAY',
     'ring-buoy': 'BUOY',
     'ring-target': 'TARGET',
+    'w-eyebrow': 'THE ICE RUN',
+    'w-title': 'Carry the last ice out.',
+    'w-copy':
+      'Five legs around the star, from the inner dock to Lamp Quay. Hold RAISE or LOWER until the dashed orbit touches the green ring, coast to it, then hold MATCH.',
+    'w-start': 'Start the ice run',
+    'w-more': 'Free flight and the Hohmann demonstration are under “Your flight”.',
+    'your-flight': 'YOUR FLIGHT',
+    'm-voyage-title': 'Carry the ice out.',
+    'm-quay-title': 'Lamp Quay.',
+    'm-voyage-copy':
+      'Five legs from the inner dock to Lamp Quay, around the star only: the moon is drawn as a reference and does not pull. Fuel is the ice you were meant to deliver. Two burns per leg is the rule.',
     'legend-gauge':
       'Corner gauge: tank (outer, red line) · ring fit (inner) · match error L/T (centre) · legs',
   },
@@ -369,6 +380,17 @@ export const OBS = {
     'ring-quay': 'LAMP QUAY',
     'ring-buoy': 'ブイ',
     'ring-target': '目標',
+    'w-eyebrow': '氷の航行',
+    'w-title': '最後の氷を運び出す。',
+    'w-copy':
+      '星のまわりを 5 区間、内側の港から Lamp Quay へ。点線の軌道が緑の輪に届くまで「上げる」か「下げる」を押し続け、輪まで慣性で進み、「合わせる」を押し続ける。',
+    'w-start': '氷の航行を始める',
+    'w-more': '自由な航行と Hohmann の実演は「あなたの航行」の欄にある。',
+    'your-flight': 'あなたの航行',
+    'm-voyage-title': '氷を運び出す。',
+    'm-quay-title': 'Lamp Quay。',
+    'm-voyage-copy':
+      '内側の港から Lamp Quay まで 5 区間、星だけのモデル: 月は目安として描くだけで引かない。燃料は届けるはずだった氷。1 区間に噴射 2 回が決まり。',
     'legend-gauge':
       '隅の計器: タンク(外の輪・赤の線)・目標輪との近さ(内の輪)・一致の誤差 L/T(中央)・区間',
   },
