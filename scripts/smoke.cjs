@@ -349,6 +349,11 @@ async function run() {
   await mobile.setViewportSize({ width: 667, height: 375 });
   await mobile.clock.runFor(300);
   const layout = (await observe(mobile)).layout;
+  // #86: held sideways, every control shows its whole name.
+  const cut = await mobile
+    .locator('#voyage-controls button')
+    .evaluateAll((list) => list.filter((b) => b.scrollWidth > b.clientWidth + 1).length);
+  check(cut === 0, 'no control name is cut off on a phone held sideways');
   await mobile.setViewportSize({ width: 390, height: 844 });
   check(layout.gauge !== null, 'the corner gauge is drawn on a phone');
   if (layout.gauge) {
