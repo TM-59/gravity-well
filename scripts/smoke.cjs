@@ -443,8 +443,12 @@ async function run() {
     'the mute name in Japanese',
   );
   check(
-    (await ja.getAttribute('.workspace', 'lang')) === 'en',
-    'untranslated panels are marked English',
+    (await ja.locator('main [lang="en"]').count()) === 0,
+    'every panel of the observatory is Japanese (C1–C4)',
+  );
+  check(
+    (await observe(ja)).untranslated.length === 0,
+    'every scene, line and answer pairs one to one in Japanese',
   );
   // C1 #78 and C2 #79: the flight, demonstration and Ice Run words, each marked Japanese inside the English section.
   check((await ja.textContent('#chart-title')) === '軌道の平面', 'the chart title in Japanese');
@@ -470,6 +474,27 @@ async function run() {
     'the demonstration in Japanese',
   );
   await ja.getByRole('button', { name: '氷の航行を飛ぶ' }).click();
+  // C3 #80 and C4 #81: the scene, its speaker and its answer in Japanese, the scene stops until it is pressed.
+  check(
+    (await ja.textContent('#scene-title')) === '内側の港、最後の当番',
+    'the scene title in Japanese',
+  );
+  check((await ja.textContent('#scene-text b')) === 'イルゼ', 'the speaker in Japanese');
+  check((await ja.getAttribute('#scene', 'lang')) === 'ja', 'the scene names its language');
+  const waiting = (await observe(ja)).time;
+  await ja.clock.runFor(1000);
+  check((await observe(ja)).time === waiting, 'a Japanese scene still waits for its answer');
+  await ja.click('#lang');
+  check(
+    (await ja.textContent('#scene-title')) === 'Inner Dock, last shift',
+    'the open scene switches language',
+  );
+  check((await observe(ja)).heavyLog.length === 0, 'switching language does not reopen the scene');
+  await ja.click('#lang');
+  check(
+    (await ja.locator('#scene-options button').first().textContent()) === '港を離れる',
+    'the answer in Japanese',
+  );
   await ja.locator('#scene-options button').first().click();
   await ja.clock.runFor(100);
   check(
@@ -485,8 +510,8 @@ async function run() {
     'the Ice Run HUD in Japanese',
   );
   check(
-    (await ja.getAttribute('#mission-title', 'lang')) === 'en',
-    'the Ice Run mission text waits for C4',
+    (await ja.textContent('#mission-title')) === '氷を運び出す。',
+    'the Ice Run mission text in Japanese',
   );
   await ja.click('#lang');
   check((await ja.getAttribute('html', 'lang')) === 'en', 'switching back restores English');
