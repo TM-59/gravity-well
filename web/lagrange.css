@@ -394,3 +394,14 @@ footer {
     outline-color: #ffe27a33;
   }
 }
+/* The language switch (#82): 44 px like every control; the language is not stored. */
+.lab-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+#lang {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
