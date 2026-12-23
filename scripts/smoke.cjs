@@ -64,7 +64,18 @@ const boxOf = async (locator) => {
 async function ready(page, url) {
   await page.goto(url);
   await page.waitForFunction(() => window.orbitView?.snapshot?.artReady);
-  await page.clock.install();
+  await page.clock.install({ time: CLOCK_ORIGIN });
+}
+// #87: every page's fake clock starts here, so the frame grid (16 ms from the origin) is the same in every run.
+const CLOCK_ORIGIN = Date.UTC(2026, 0, 1);
+/**
+ * Stops the fake clock on the frame grid at least 200 ms ahead: from here it moves only by runFor, and the first
+ * frame always sees the capped 0.1 s step, so the same inputs give the same flight on a busy machine too.
+ * @param {import('playwright').Page} page
+ */
+async function freeze(page) {
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(CLOCK_ORIGIN + 16 * Math.ceil((now - CLOCK_ORIGIN + 200) / 16));
 }
 /**
  * @param {import('playwright').Page} page
@@ -87,6 +98,15 @@ async function capture(page, name) {
 async function flyIceRun(page, { route, ilse, shots }) {
   await page.getByRole('button', { name: 'Fly the ice run' }).click();
   await page.selectOption('#rate', '4');
+  // #87: while the autopilot flies, the page clock moves only when it calls runFor, so the same inputs
+  // give the same flight on a busy machine too.
+  await freeze(page);
+  const still = await page.evaluate(() => performance.now());
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  check(
+    (await page.evaluate(() => performance.now())) === still,
+    'the page clock stands still between autopilot steps',
+  );
   /** @type {(string | null)[]} */
   const order = [];
   /** @type {'raise' | 'lower' | 'match' | null} */
@@ -157,6 +177,7 @@ async function flyIceRun(page, { route, ilse, shots }) {
         if (v.scene === 'quay') {
           check(v.result === 'quay', 'Lamp Quay stacks up the whole run');
           if (shots) await capture(page, 'ice-run-ending');
+          await page.clock.resume();
           return { order, ending: v.ending, endingText: v.sceneText, heavyQuiet, time: v.time };
         }
         if (v.scene === 'route' || v.scene === 'beacon')
