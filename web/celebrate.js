@@ -91,6 +91,12 @@ export function drawBurst(ctx, { w, h, cx, cy, ring }, age, leg) {
  */
 
 /**
+ * Where the corner gauge sits on a chart `w` wide: the dark disc (radius + 4) and the row of leg pips.
+ * @param {number} w chart width in CSS px
+ */
+export const gaugeBox = (w) => ({ x: w - 86, y: 6, w: 80, h: 92 });
+
+/**
  * The corner gauge of a leg in progress, in the chart's top-right corner: the outer ring is the tank
  * (with its red line), the inner ring how close the read orbit is to the target ring (green inside the
  * band the C clears on; the pale arc is the readout's wobble), the centre the match error, and five pips
