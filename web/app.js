@@ -605,13 +605,8 @@ function updateVoyage() {
   $('fuel-row').dataset.red = String(red);
   $('fuel-bar').style.width = `${Math.max(0, Math.min(100, (state.fuel / 0.8) * 100))}%`;
   say($('mode-label'), 'mode-voyage');
-  // The Ice Run's own reading panel (mission title and copy) moves to the dictionary in C4 #81.
-  $('mission-title').textContent = state.leg >= 5 ? 'Lamp Quay.' : 'Carry the ice out.';
-  $('mission-copy').textContent =
-    'Five legs from the inner dock to Lamp Quay, around the star only: the moon is drawn as a reference and does not pull. ' +
-    'Fuel is the ice you were meant to deliver. Two burns per leg is the rule.';
-  fallback($('mission-title'), true);
-  fallback($('mission-copy'), true);
+  say($('mission-title'), state.leg >= 5 ? 'm-quay-title' : 'm-voyage-title');
+  say($('mission-copy'), 'm-voyage-copy');
   say($('step-label'), state.leg >= 5 ? 'leg-done' : `leg-${leg}`);
   const pod = state.holdNeed > 0;
   say(
