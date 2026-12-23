@@ -12,17 +12,17 @@
 </head>
 <body>
   <header class="masthead">
-    <a class="wordmark" href="./" aria-label="Gravity Well home"><span class="mark" aria-hidden="true">◎</span> GRAVITY WELL</a>
-    <span class="mastnote">AN ORBITAL MECHANICS OBSERVATORY</span>
-    <span class="header-end"><span class="local"><i></i> LOCAL SIMULATION</span><button type="button" id="mute" aria-pressed="false" aria-label="Mute music" title="Music on · N mutes">♪</button></span>
+    <a class="wordmark" href="./" aria-label="Gravity Well home" data-i18n-aria="home"><span class="mark" aria-hidden="true">◎</span> GRAVITY WELL</a>
+    <span class="mastnote" data-i18n="mastnote">AN ORBITAL MECHANICS OBSERVATORY</span>
+    <span class="header-end"><span class="local"><i></i> <span data-i18n="local">LOCAL SIMULATION</span></span><button type="button" id="lang" lang="ja" aria-label="Switch the observatory to Japanese">日本語</button><button type="button" id="mute" aria-pressed="false" aria-label="Mute music" title="Music on · N mutes">♪</button></span>
   </header>
   <main>
-    <section class="hero">
+    <section class="hero" data-i18n-fallback>
       <img src="art/observatory.jpg" alt="An original research tug above a sunlit world. Decorative illustration, not the simulated view.">
       <div class="hero-copy"><p class="eyebrow">FLIGHT LAB / 01</p><h1>Fall into an orbit.</h1><p>A little thrust. An entirely different journey.<br>Explore the quiet mechanics of getting somewhere.</p></div>
       <span class="art-caption">RESEARCH TUG / ARTIST'S IMPRESSION</span>
     </section>
-    <div class="workspace">
+    <div class="workspace" data-i18n-fallback>
       <section class="chart panel" aria-labelledby="chart-title">
         <div class="panel-top"><div><p class="eyebrow">LIVE / TOP-DOWN</p><h2 id="chart-title">Orbital plane</h2></div><div class="chart-options"><label for="rate">Time</label><select id="rate"><option value="1">×1</option><option value="4">×4</option></select><button type="button" id="pause" disabled>Resume</button></div></div>
         <div class="plot"><canvas id="map" role="img" aria-label="Live orbital plot. Ship position and velocity are also reported in the flight data panel."></canvas><span id="plot-note">Fixed scale · 1 grid interval = 1 L</span><span id="status" role="status">Loading orbital engine…</span><span id="banner" hidden></span>
@@ -39,10 +39,10 @@
         </section>
       </aside>
     </div>
-    <section class="flight-strip panel"><div><p class="eyebrow" id="step-label">MANUAL FLIGHT</p><p id="guidance">Point the nose, then burn. Your momentum does the rest.</p></div><fieldset class="controls" id="flight-controls" aria-label="Flight controls"><button type="button" data-control="left" aria-label="Turn left">A <span>↶</span></button><button type="button" data-control="burn" class="burn" aria-label="Hold to burn">W <span>THRUST</span></button><button type="button" data-control="right" aria-label="Turn right">D <span>↷</span></button><button type="button" id="reset" disabled>Reset</button></fieldset>
+    <section class="flight-strip panel" data-i18n-fallback><div><p class="eyebrow" id="step-label">MANUAL FLIGHT</p><p id="guidance">Point the nose, then burn. Your momentum does the rest.</p></div><fieldset class="controls" id="flight-controls" aria-label="Flight controls"><button type="button" data-control="left" aria-label="Turn left">A <span>↶</span></button><button type="button" data-control="burn" class="burn" aria-label="Hold to burn">W <span>THRUST</span></button><button type="button" data-control="right" aria-label="Turn right">D <span>↷</span></button><button type="button" id="reset" disabled>Reset</button></fieldset>
       <fieldset class="controls" id="voyage-controls" aria-label="Ice run controls" hidden><button type="button" data-voyage="raise" class="burn" aria-label="Hold to raise">W <span>RAISE</span></button><button type="button" data-voyage="lower" class="burn" aria-label="Hold to lower">S <span>LOWER</span></button><button type="button" data-voyage="match" class="burn" aria-label="Hold to match">M <span>MATCH</span></button><button type="button" id="voyage-reset" disabled>Restart</button></fieldset></section>
-    <footer><p><strong>GM = 1</strong> · Dimensionless units: length L, time T. Ship and star symbols enlarged for visibility.</p><p>Heading ≠ velocity · Flight: hold A / W / D · Ice run: hold W / S / M · P to pause · No audio or saved data</p></footer>
+    <footer data-i18n-fallback><p><strong>GM = 1</strong> · Dimensionless units: length L, time T. Ship and star symbols enlarged for visibility.</p><p>Heading ≠ velocity · Flight: hold A / W / D · Ice run: hold W / S / M · P to pause · No audio or saved data</p></footer>
   </main>
-  <noscript>This observatory needs JavaScript and WebAssembly. The C terminal edition also runs offline.</noscript>
+  <noscript data-i18n-fallback>This observatory needs JavaScript and WebAssembly. The C terminal edition also runs offline.</noscript>
 </body>
 </html>

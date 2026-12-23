@@ -110,6 +110,13 @@ button[aria-pressed="true"] {
   line-height: 1;
   border-radius: 50%;
 }
+/* Language switch (#69): 44 px tall like the mute button. The page language is not stored. */
+#lang {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
 #mute[aria-pressed="true"] {
   text-decoration: line-through;
   opacity: 0.6;
@@ -504,6 +511,12 @@ footer strong {
   }
   .mark {
     margin-right: 5px;
+  }
+  .header-end {
+    gap: 8px;
+  }
+  #lang {
+    padding: 0 10px;
   }
   main {
     padding: 15px 12px;
