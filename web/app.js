@@ -1,6 +1,6 @@
 /* Only presentation lives here. Every state value and integration step is C. */
 import { BgmPlayer, cue } from './bgm.js';
-import { BURST_SECONDS, drawBurst, drawFrame, drawGauge } from './celebrate.js';
+import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.js';
 import { createCoach } from './coach.js';
 import { startHowTo } from './howto.js';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
@@ -114,6 +114,14 @@ let paused = true,
   burstAt = -BURST_SECONDS,
   burstLeg = 0,
   bannerSeen = false;
+/** Where the last frame drew the chart, for automated checks (#85). */
+const layout = {
+  cx: 0,
+  cy: 0,
+  reach: 0,
+  /** @type {{ x: number, y: number, w: number, h: number } | null} */
+  gauge: null,
+};
 /** @type {Set<string>} */
 const keys = new Set();
 /** @type {Map<number, string>} */
@@ -689,11 +697,22 @@ function draw() {
     ? Math.max(state.radius, state.target, Math.min(state.apoRead, 4))
     : state.radius;
   const extent = Math.max(3.7, Math.ceil(reach * 1.15));
-  const scale = Math.min(w - 60, h - 60) / (extent * 2),
-    cx = w / 2,
+  const cx = w / 2,
     cy = h / 2;
+  let scale = Math.min(w - 60, h - 60) / (extent * 2);
+  // #85: while the corner gauge is up, the drawn circle stops short of it (only the display scale shrinks).
+  if (voyage && state.leg < 5 && state.scene < 0) {
+    const g = gaugeBox(w),
+      nx = Math.max(g.x, Math.min(cx, g.x + g.w)),
+      ny = Math.max(g.y, Math.min(cy, g.y + g.h));
+    scale = Math.min(scale, Math.hypot(cx - nx, cy - ny) / extent);
+  }
   /** @type {(x: number, y: number) => [number, number]} */
   const point = (x, y) => [cx + x * scale, cy - y * scale];
+  layout.cx = cx;
+  layout.cy = cy;
+  layout.reach = extent * scale;
+  if (!voyage) layout.gauge = null;
   const grid = Math.max(1, Math.ceil(extent / 6));
   const note = `${obs(extent > 3.7 ? 'note-auto' : 'note-fixed')} · ${obs('note-grid').replace('{n}', String(grid))}`;
   if ($('plot-note').textContent !== note) $('plot-note').textContent = note;
@@ -832,7 +851,8 @@ function drawVoyageMoments(w, h, cx, cy, scale) {
       held: state.held,
       holdNeed: state.holdNeed,
     });
-  }
+    layout.gauge = gaugeBox(w);
+  } else layout.gauge = null;
   const cleared = state.banner === 1 && state.scene < 0;
   // A scene takes the whole chart: a burst still running stops rather than play on behind it or after it.
   if (state.scene >= 0) burstAt = -BURST_SECONDS;
@@ -1215,6 +1235,7 @@ Object.defineProperty(window, 'orbitView', {
         burst: performance.now() / 1000 - burstAt < BURST_SECONDS,
         coach: coach.view(),
         untranslated: untranslated(),
+        layout: { ...layout, gauge: layout.gauge && { ...layout.gauge } },
         result: $('scene').hidden
           ? null
           : (document.getElementById('scene-result')?.className ?? null),
