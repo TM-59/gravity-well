@@ -1,5 +1,6 @@
 /* Only presentation lives here. Every state value and integration step is C. */
 import { BgmPlayer, cue } from './bgm.js';
+import { BURST_SECONDS, drawBurst, drawFrame, drawGauge } from './celebrate.js';
 import { getLang, obs, onLang, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
@@ -105,7 +106,11 @@ let paused = true,
   /** @type {number[][]} */
   trail = [],
   voyage = false,
-  shownScene = -2;
+  shownScene = -2,
+  // The leg-cleared burst (#70): starts when the C's LEG CLEARED banner first shows on the chart.
+  burstAt = -BURST_SECONDS,
+  burstLeg = 0,
+  bannerSeen = false;
 /** @type {Set<string>} */
 const keys = new Set();
 /** @type {Map<number, string>} */
@@ -325,6 +330,8 @@ function reset(mode, start = true) {
   state = now;
   trail = [[now.x, now.y]];
   shownScene = -2;
+  burstAt = -BURST_SECONDS;
+  bannerSeen = false;
   heavyLog.length = 0;
   $as('rate', HTMLSelectElement).value = mode === 1 ? '4' : '1';
   for (const button of controlButtons) {
@@ -694,6 +701,46 @@ function draw() {
   ctx.restore();
   ctx.fillStyle = '#eee9df';
   ctx.fillText('TUG', sx + 20, sy - 12);
+  if (voyage) drawVoyageMoments(w, h, cx, cy, scale);
+}
+/**
+ * The Ice Run's layer of success and progress (web/celebrate.js, docs/feedback.md): the burn or red-tank
+ * frame and the corner gauge while a leg is flown, then the leg-cleared burst over the whole chart.
+ * @param {number} w
+ * @param {number} h
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} scale
+ */
+function drawVoyageMoments(w, h, cx, cy, scale) {
+  if (!state) return;
+  const now = performance.now() / 1000,
+    flying = state.leg < 5 && state.scene < 0;
+  if (flying) {
+    const burning = !paused && state.command > 0 && state.drift <= 0 && state.fuel > 0;
+    drawFrame(ctx, w, h, burning ? 'burn' : state.fuel < state.redLine ? 'red' : null, now);
+    drawGauge(ctx, w, {
+      fuel: state.fuel,
+      redLine: state.redLine,
+      target: state.target,
+      apoRead: state.apoRead,
+      periRead: state.periRead,
+      wobble: state.wobble,
+      matchError: state.matchError,
+      leg: state.leg,
+      held: state.held,
+      holdNeed: state.holdNeed,
+    });
+  }
+  const cleared = state.banner === 1 && state.scene < 0;
+  // A scene takes the whole chart: a burst still running stops rather than play on behind it or after it.
+  if (state.scene >= 0) burstAt = -BURST_SECONDS;
+  if (cleared && !bannerSeen) {
+    burstAt = now;
+    burstLeg = state.leg;
+  }
+  bannerSeen = cleared;
+  drawBurst(ctx, { w, h, cx, cy, ring: state.target * scale }, now - burstAt, burstLeg);
 }
 /**
  * @param {number} cx
@@ -954,6 +1001,10 @@ Object.defineProperty(window, 'orbitView', {
         bannerText: $('banner').textContent,
         heavyLog: heavyLog.map((h) => ({ ...h })),
         sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
+        burst: performance.now() / 1000 - burstAt < BURST_SECONDS,
+        result: $('scene').hidden
+          ? null
+          : (document.getElementById('scene-result')?.className ?? null),
       };
     },
   }),
