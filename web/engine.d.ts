@@ -110,6 +110,10 @@ interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   bannerText: string | null;
   heavyLog: HeavyEntry[];
   sceneText: string | null;
+  /** The leg-cleared burst is on the chart (#70). */
+  burst: boolean;
+  /** The result block at the top of the open scene: cleared, quiet or quay (#72). */
+  result: string | null;
 }
 
 /** web/lagrange.js: the C values of the lab (enum LabValue order). */
