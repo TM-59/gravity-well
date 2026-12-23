@@ -114,6 +114,13 @@ interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   burst: boolean;
   /** The result block at the top of the open scene: cleared, quiet or quay (#72). */
   result: string | null;
+  /** Where the chart was drawn (CSS px): star, radius of the drawn extent and the corner gauge (#85). */
+  layout: {
+    cx: number;
+    cy: number;
+    reach: number;
+    gauge: { x: number; y: number; w: number; h: number } | null;
+  };
 }
 
 /** web/lagrange.js: the C values of the lab (enum LabValue order). */
