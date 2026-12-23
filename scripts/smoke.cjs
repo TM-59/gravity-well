@@ -466,6 +466,48 @@ async function run() {
     (await ja.getAttribute('.workspace', 'lang')) === 'en',
     'untranslated panels are marked English',
   );
+  // C1 #78 and C2 #79: the flight, demonstration and Ice Run words, each marked Japanese inside the English section.
+  check((await ja.textContent('#chart-title')) === '軌道の平面', 'the chart title in Japanese');
+  check(
+    (await ja.getAttribute('#chart-title', 'lang')) === 'ja',
+    'a translated word names its language',
+  );
+  check((await ja.textContent('[data-i18n="t-radius"]')) === '半径', 'the flight data in Japanese');
+  await ja.getByRole('button', { name: '自分で操縦する' }).click();
+  await ja.clock.runFor(100);
+  check(
+    (await ja.textContent('#step-label')) === '手動航行',
+    'the manual flight strip in Japanese',
+  );
+  check(
+    (await ja.textContent('[data-i18n="ctl-thrust"]')) === '噴射',
+    'the burn control in Japanese',
+  );
+  await ja.getByRole('button', { name: 'Hohmann の移り方を見る' }).click();
+  await ja.clock.runFor(100);
+  check(
+    (await ja.textContent('#mission-title')) === '2 回の噴射で、新しい軌道へ。',
+    'the demonstration in Japanese',
+  );
+  await ja.getByRole('button', { name: '氷の航行を飛ぶ' }).click();
+  await ja.locator('#scene-options button').first().click();
+  await ja.clock.runFor(100);
+  check(
+    (await ja.textContent('#step-label')) === '区間 1 / 5 · 港を出る',
+    'the leg name in Japanese',
+  );
+  check(
+    (await ja.textContent('[data-i18n="ctl-match"]')) === '合わせる',
+    'the Ice Run controls in Japanese',
+  );
+  check(
+    (await ja.textContent('[data-i18n="v-match"]')) === '一致の誤差',
+    'the Ice Run HUD in Japanese',
+  );
+  check(
+    (await ja.getAttribute('#mission-title', 'lang')) === 'en',
+    'the Ice Run mission text waits for C4',
+  );
   await ja.click('#lang');
   check((await ja.getAttribute('html', 'lang')) === 'en', 'switching back restores English');
   check(
