@@ -4,6 +4,7 @@ import { BURST_SECONDS, drawBurst, drawFrame, drawGauge } from './celebrate.js';
 import { createCoach } from './coach.js';
 import { startHowTo } from './howto.js';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
+import { SCENES_JA, SPEAKERS_JA } from './story-ja.js';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -285,6 +286,59 @@ const SCENES = [
   },
 ];
 
+/**
+ * The words of `s` in the page's language: the English original, or its Japanese translation (#80).
+ * @param {Scene} s
+ */
+function wordsOf(s) {
+  return getLang() === 'ja' ? (SCENES_JA[s.id] ?? s) : s;
+}
+/**
+ * Every place where the Japanese scenes do not pair one to one with the English (a missing scene, line,
+ * ending or answer, or an empty translation). Empty means every scene and answer is translated.
+ */
+function untranslated() {
+  /** @type {string[]} */
+  const gaps = [];
+  for (const s of SCENES) {
+    const ja = SCENES_JA[s.id];
+    if (!ja) {
+      gaps.push(`${s.id}: no scene`);
+      continue;
+    }
+    if (!ja.title) gaps.push(`${s.id}: title`);
+    /** @type {['lines' | 'heldLines' | 'endings', number][]} */
+    const lists = [
+      ['lines', s.lines?.length ?? 0],
+      ['heldLines', s.heldLines?.length ?? 0],
+      ['endings', s.endings?.length ?? 0],
+    ];
+    for (const [name, count] of lists)
+      if ((ja[name]?.length ?? 0) !== count) gaps.push(`${s.id}: ${name}`);
+    for (const [i, [who, words]] of (s.lines ?? []).entries()) {
+      const line = ja.lines?.[i];
+      if (!line || line[0] !== who || !line[1]) gaps.push(`${s.id}: line ${i}`);
+      else if (words === line[1]) gaps.push(`${s.id}: line ${i} not translated`);
+    }
+    for (const [i, ending] of (s.endings ?? []).entries())
+      if ((ja.endings?.[i]?.length ?? 0) !== ending.length) gaps.push(`${s.id}: ending ${i}`);
+    if (ja.options.length !== s.options.length) gaps.push(`${s.id}: answers`);
+    if (Boolean(ja.note) !== Boolean(s.note)) gaps.push(`${s.id}: note`);
+    if (who(s, ja)) gaps.push(`${s.id}: speaker`);
+  }
+  return gaps;
+}
+/**
+ * A speaker of `s` with no Japanese name.
+ * @param {Scene} s
+ * @param {import('./story-ja.js').SceneWords} ja
+ */
+function who(s, ja) {
+  return [...(s.lines ?? []), ...(s.heldLines ?? []), ...(ja.lines ?? [])].some(
+    ([name]) => name !== '' && !SPEAKERS_JA[name],
+  );
+}
+
 // ------------------------------------------------------------------ shared controls
 function clearControls() {
   keys.clear();
@@ -345,6 +399,8 @@ function reset(mode, start = true) {
 }
 
 // ------------------------------------------------------------------ scenes
+/** True while a language switch redraws the open scene: it is the same scene, not a new one. */
+let relabeling = false;
 function showScene() {
   const box = $('scene');
   const index = voyage && state ? state.scene : -1;
@@ -359,31 +415,33 @@ function showScene() {
   box.hidden = false;
   box.className = s.heavy ? 'heavy' : s.endings ? 'ending' : '';
   box.dataset.scene = s.id;
-  if (s.heavy)
+  if (s.heavy && !relabeling)
     heavyLog.push({
       id: s.id,
       banner: state.banner,
       loud: state.loud,
       bannerShown: !$('banner').hidden,
     });
-  $('scene-title').textContent = s.title;
+  const words = wordsOf(s);
+  fallback(box, false);
+  $('scene-title').textContent = words.title;
   const text = $('scene-text');
   text.replaceChildren();
   const result = legResult(s);
   if (result) text.append(result);
-  const lines = s.endings
-    ? s.endings[state.ending === 0 ? 0 : 1].map((line) => ['', line])
-    : s.heldLines && state.turned === 1
-      ? s.heldLines
-      : (s.lines ?? []);
-  for (const [who, words] of lines) {
+  const lines = words.endings
+    ? words.endings[state.ending === 0 ? 0 : 1].map((line) => ['', line])
+    : words.heldLines && state.turned === 1
+      ? words.heldLines
+      : (words.lines ?? []);
+  for (const [speaker, line] of lines) {
     const p = document.createElement('p');
-    if (who) {
+    if (speaker) {
       const b = document.createElement('b');
-      b.textContent = who;
+      b.textContent = getLang() === 'ja' ? (SPEAKERS_JA[speaker] ?? speaker) : speaker;
       p.append(b, ' ');
     } else p.className = 'narration';
-    p.append(words);
+    p.append(line);
     text.append(p);
   }
   // B3 (#75): the first conversation says how to close it, the first choice that the choice is the player's.
@@ -396,15 +454,15 @@ function showScene() {
     p.textContent = obs(hint);
     text.append(p);
   }
-  if (s.note) {
+  if (words.note) {
     const p = document.createElement('p');
     p.className = 'note';
-    p.textContent = s.note;
+    p.textContent = words.note;
     text.append(p);
   }
   const options = $('scene-options');
   options.replaceChildren();
-  s.options.forEach((label, option) => {
+  words.options.forEach((label, option) => {
     const button = document.createElement('button');
     button.textContent = label;
     if (!option) button.className = 'primary';
@@ -1098,6 +1156,13 @@ muteButton.onclick = () => setMuted(!muted);
 // ------------------------------------------------------------------ languages (docs/i18n.md)
 // One switch for the whole page. Screens not yet moved to the dictionary stay English (marked lang="en").
 const langButton = $as('lang', HTMLButtonElement);
+onLang(() => {
+  if (!voyage || !state || state.scene < 0) return;
+  relabeling = true;
+  shownScene = -2;
+  showScene();
+  relabeling = false;
+});
 onLang((lang) => {
   langButton.textContent = obs('lang');
   langButton.lang = lang === 'en' ? 'ja' : 'en';
@@ -1154,6 +1219,7 @@ Object.defineProperty(window, 'orbitView', {
         sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
         burst: performance.now() / 1000 - burstAt < BURST_SECONDS,
         coach: coach.view(),
+        untranslated: untranslated(),
         result: $('scene').hidden
           ? null
           : (document.getElementById('scene-result')?.className ?? null),
