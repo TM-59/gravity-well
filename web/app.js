@@ -1,6 +1,6 @@
 /* Only presentation lives here. Every state value and integration step is C. */
 import { BgmPlayer, cue } from './bgm.js';
-import { BURST_SECONDS, drawBurst, drawFrame, drawGauge } from './celebrate.js';
+import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.js';
 import { getLang, obs, onLang, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
@@ -648,9 +648,16 @@ function draw() {
     ? Math.max(state.radius, state.target, Math.min(state.apoRead, 4))
     : state.radius;
   const extent = Math.max(3.7, Math.ceil(reach * 1.15));
-  const scale = Math.min(w - 60, h - 60) / (extent * 2),
-    cx = w / 2,
+  const cx = w / 2,
     cy = h / 2;
+  let scale = Math.min(w - 60, h - 60) / (extent * 2);
+  // #85: while the corner gauge is up, the drawn circle stops short of it (only the display scale shrinks).
+  if (voyage && state.leg < 5 && state.scene < 0) {
+    const g = gaugeBox(w),
+      nx = Math.max(g.x, Math.min(cx, g.x + g.w)),
+      ny = Math.max(g.y, Math.min(cy, g.y + g.h));
+    scale = Math.min(scale, Math.hypot(cx - nx, cy - ny) / extent);
+  }
   /** @type {(x: number, y: number) => [number, number]} */
   const point = (x, y) => [cx + x * scale, cy - y * scale];
   layout.cx = cx;
@@ -782,7 +789,7 @@ function drawVoyageMoments(w, h, cx, cy, scale) {
   if (flying) {
     const burning = !paused && state.command > 0 && state.drift <= 0 && state.fuel > 0;
     drawFrame(ctx, w, h, burning ? 'burn' : state.fuel < state.redLine ? 'red' : null, now);
-    const g = drawGauge(ctx, w, {
+    drawGauge(ctx, w, {
       fuel: state.fuel,
       redLine: state.redLine,
       target: state.target,
@@ -794,8 +801,7 @@ function drawVoyageMoments(w, h, cx, cy, scale) {
       held: state.held,
       holdNeed: state.holdNeed,
     });
-    // The drawn footprint: the dark disc (radius + 4) and the row of leg pips below it.
-    layout.gauge = { x: g.x - 4, y: g.y - 4, w: g.size + 8, h: g.size + 20 };
+    layout.gauge = gaugeBox(w);
   } else layout.gauge = null;
   const cleared = state.banner === 1 && state.scene < 0;
   // A scene takes the whole chart: a burst still running stops rather than play on behind it or after it.
