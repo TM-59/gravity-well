@@ -1,6 +1,7 @@
 /* Only presentation lives here. Every state value and integration step is C. */
 import { BgmPlayer, cue } from './bgm.js';
 import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.js';
+import { createCoach } from './coach.js';
 import { getLang, obs, onLang, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
@@ -390,6 +391,16 @@ function showScene() {
       p.append(b, ' ');
     } else p.className = 'narration';
     p.append(words);
+    text.append(p);
+  }
+  // B3 (#75): the first conversation says how to close it, the first choice that the choice is the player's.
+  const hint = s.options.length > 1 ? 'coach-choose' : 'coach-close';
+  if (!sceneHints.has(hint)) {
+    sceneHints.add(hint);
+    const p = document.createElement('p');
+    p.className = 'note coach-hint';
+    p.lang = getLang();
+    p.textContent = obs(hint);
     text.append(p);
   }
   if (s.note) {
@@ -875,6 +886,7 @@ function frame(now) {
     while (accumulator >= 0.04 && !finished() && !(voyage && state.scene >= 0)) {
       if (voyage) {
         const command = pressed('raise') ? 1 : pressed('lower') ? 2 : pressed('match') ? 3 : 0;
+        if (command) commandsSeen.add(command);
         const tows = state.tows;
         engine._vw_command(command);
         engine._vw_tick(1);
@@ -901,6 +913,7 @@ function frame(now) {
   lastTime = now;
   update();
   draw();
+  coachFrame();
   musicFrame();
   requestAnimationFrame(frame);
 }
@@ -995,11 +1008,100 @@ $('demo').onclick = () => choose(1);
 $('pause').onclick = () => {
   if (!finished() && !(voyage && state && state.scene >= 0)) pause(!paused);
 };
-$('reset').onclick = () => reset(voyage ? 2 : (state?.mode ?? 0), false);
-$('voyage-reset').onclick = () => reset(2, false);
+$('reset').onclick = () => {
+  resets++;
+  reset(voyage ? 2 : (state?.mode ?? 0), false);
+};
+$('voyage-reset').onclick = () => {
+  resets++;
+  reset(2, false);
+};
 $('rate').onchange = () => {
   accumulator = 0;
 };
+// ------------------------------------------------------------------ the first-time walk-through (docs/tutorial.md)
+// B1 #73 manual flight, B2 #74 the Hohmann demonstration, B3 #75 the Ice Run. Each step waits for the C engine
+// to report your input or the demonstration's own impulse; nothing here presses a control or sets a C value.
+const coach = createCoach();
+/** @type {Set<number>} commands (1 raise, 2 lower, 3 match) sent to the C voyage in this tab */
+const commandsSeen = new Set();
+/** @type {Set<string>} the scene hints already shown in this tab */
+const sceneHints = new Set();
+let resets = 0;
+/** The heading and Δv the current lesson started from, and when Δv last changed (for the coast step). */
+const mark = { heading: 0, resets: 0, dv: 0, dvTime: 0 };
+/**
+ * @param {[string, string, () => boolean][]} rows target, dictionary key, done
+ * @returns {import('./coach.js').Step[]}
+ */
+const steps = (rows) => rows.map(([target, key, done]) => ({ target, key, done }));
+const turned = () => {
+  if (!state) return false;
+  const d = state.heading - mark.heading;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.5;
+};
+const flightSteps = steps([
+  ['[data-control="left"]', 'coach-f-turn', turned],
+  ['[data-control="burn"]', 'coach-f-burn', () => Boolean(state && state.dv > 0.005)],
+  [
+    '#map',
+    'coach-f-drift',
+    () => Boolean(state && state.dv > 0.005 && state.time - mark.dvTime > 2),
+  ],
+  ['#reset', 'coach-f-reset', () => resets > mark.resets],
+]);
+const demoSteps = steps([
+  ['#map', 'coach-d-first', () => Boolean(state?.mode) && (state?.phase ?? 0) >= 1],
+  ['#map', 'coach-d-coast', () => Boolean(state?.mode) && (state?.phase ?? 0) >= 2],
+  ['#map', 'coach-d-second', () => Boolean(state?.mode) && state?.status === 3],
+  ['#reset', 'coach-d-reset', () => resets > mark.resets],
+]);
+const voyageSteps = steps([
+  ['[data-voyage="raise"]', 'coach-v-raise', () => commandsSeen.has(1) || commandsSeen.has(2)],
+  [
+    '#map',
+    'coach-v-coast',
+    () =>
+      Boolean(
+        state && state.command === 0 && Math.abs(state.radius - state.target) < 0.05 * state.target,
+      ),
+  ],
+  ['[data-voyage="match"]', 'coach-v-match', () => commandsSeen.has(3)],
+]);
+/**
+ * Starts `name` unless it is running or was read in this tab, remembering the heading and the resets it
+ * started from.
+ * @param {string} name
+ * @param {import('./coach.js').Step[]} list
+ */
+function begin(name, list) {
+  if (!state || coach.view().lesson === name || coach.wasRead(name)) return;
+  mark.heading = state.heading;
+  mark.resets = resets;
+  coach.teach(name, list);
+}
+function coachFrame() {
+  if (!state) return;
+  if (state.dv !== mark.dv) {
+    mark.dv = state.dv;
+    mark.dvTime = state.time;
+  }
+  const welcome = !$('welcome').hidden,
+    scene = voyage && state.scene >= 0;
+  if (!welcome && !scene) {
+    if (voyage && state.leg < 5) begin('voyage', voyageSteps);
+    else if (!voyage && state.mode) begin('demo', demoSteps);
+    else if (!voyage && !paused) begin('flight', flightSteps);
+  }
+  const now = performance.now();
+  if (voyage && !scene && state.leg < 5) {
+    if (state.fuel < state.redLine) coach.tellOnce('first-red', now);
+    if (state.drift > 0) coach.tellOnce('first-drift', now);
+    else if (state.tows > 0) coach.tellOnce('first-tow', now);
+  }
+  coach.tick(now, welcome || scene);
+}
+$('coach-skip').onclick = () => coach.skip();
 // ------------------------------------------------------------------ music (docs/bgm.md)
 // Ballad on the welcome, manual flight and the demonstration, a pulse track while flying a leg of
 // the Ice Run, quiet music under a scene and its own track at Lamp Quay. Nothing loads before the
@@ -1073,6 +1175,7 @@ Object.defineProperty(window, 'orbitView', {
         heavyLog: heavyLog.map((h) => ({ ...h })),
         sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
         burst: performance.now() / 1000 - burstAt < BURST_SECONDS,
+        coach: coach.view(),
         layout: { ...layout, gauge: layout.gauge && { ...layout.gauge } },
         result: $('scene').hidden
           ? null
