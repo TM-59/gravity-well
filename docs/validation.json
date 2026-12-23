@@ -1,11 +1,11 @@
 {
-  "checks": 87,
+  "checks": 100,
   "errors": 0,
   "externalRequests": 0,
   "manual": {
-    "time": 1.6000000000000012,
-    "deltaV": 0.024000000000000056,
-    "heading": 2.3707963267948955,
+    "time": 1.6400000000000012,
+    "deltaV": 0.024800000000000058,
+    "heading": 2.2907963267948954,
     "velocityAngle": 1.9698613957670317
   },
   "transfer": {

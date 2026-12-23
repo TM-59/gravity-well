@@ -118,6 +118,13 @@ interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   coach: { lesson: string | null; step: number; seen: string[] };
   /** Where the Japanese scenes do not pair one to one with the English (#80); empty when all are translated. */
   untranslated: string[];
+  /** Where the chart was drawn (CSS px): star, radius of the drawn extent and the corner gauge (#85). */
+  layout: {
+    cx: number;
+    cy: number;
+    reach: number;
+    gauge: { x: number; y: number; w: number; h: number } | null;
+  };
 }
 
 /** web/lagrange.js: the C values of the lab (enum LabValue order). */
