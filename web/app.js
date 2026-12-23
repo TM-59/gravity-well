@@ -3,7 +3,7 @@ import { BgmPlayer, cue } from './bgm.js';
 import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.js';
 import { createCoach } from './coach.js';
 import { startHowTo } from './howto.js';
-import { getLang, obs, onLang, setLang, startLang } from './i18n.js';
+import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -316,7 +316,7 @@ function pause(value) {
   paused = value;
   accumulator = 0;
   clearControls();
-  $('pause').textContent = finished() ? 'Complete' : paused ? 'Resume' : 'Pause';
+  say($('pause'), finished() ? 'p-complete' : paused ? 'p-resume' : 'p-pause');
   $as('pause', HTMLButtonElement).disabled = Boolean(finished());
   $('pause').setAttribute('aria-pressed', String(paused));
   update();
@@ -329,7 +329,7 @@ function setMode(isVoyage) {
   $('voyage-data').hidden = !voyage;
   $('flight-controls').hidden = voyage;
   $('voyage-controls').hidden = !voyage;
-  $('legend-moon').textContent = voyage ? 'Moon (reference, no pull)' : 'Moon';
+  say($('legend-moon'), voyage ? 'legend-moon-ref' : 'legend-moon');
 }
 /** @param {number} mode 0 manual flight, 1 Hohmann demo, 2 The Ice Run */
 function reset(mode, start = true) {
@@ -514,21 +514,11 @@ function update() {
   for (const [id, value, decimals] of readouts) fmt(id, value, decimals);
   const demo = Boolean(state.mode),
     phase = state.phase;
-  $('mode-label').textContent = demo ? 'DEMONSTRATION' : 'MANUAL';
-  $('mission-title').textContent = demo ? 'Two burns. A new orbit.' : 'Meet the moon.';
-  $('mission-copy').textContent = demo
-    ? 'Watch a star-only transfer from radius 1 to 2. The moon is a position reference; its gravity is off in this demonstration.'
-    : 'Close to within 0.15 L and match its velocity to within 0.25 L/T. Turning changes where the engine points, not where you drift.';
-  $('step-label').textContent = demo
-    ? ['01 / PARKING ORBIT', '02 / TRANSFER ELLIPSE', '03 / CIRCULARIZE'][phase]
-    : 'MANUAL FLIGHT';
-  $('guidance').textContent = demo
-    ? [
-        'Coast to the departure point. The first impulse will stretch the orbit.',
-        'Engine off. Follow the ellipse to its farthest point, at radius 2.',
-        'The second impulse matches circular speed. Your new orbit holds at radius 2.',
-      ][phase]
-    : 'Point the nose, then burn. Your momentum does the rest.';
+  say($('mode-label'), demo ? 'mode-demo' : 'mode-manual');
+  say($('mission-title'), demo ? 'm-demo-title' : 'm-flight-title');
+  say($('mission-copy'), demo ? 'm-demo-copy' : 'm-flight-copy');
+  say($('step-label'), demo ? `step-demo-${phase}` : 'step-manual');
+  say($('guidance'), demo ? `g-demo-${phase}` : 'g-manual');
   const burning =
     !paused &&
     (demo
@@ -536,29 +526,20 @@ function update() {
         (phase === 2 && state.time - state.burn2 < 0.28)
       : pressed('burn'));
   $('status').dataset.state = state.status ? 'stop' : burning ? 'burn' : 'coast';
-  const statusText = state.status
-    ? ['', 'STAR IMPACT / RESET TO RETRY', 'RENDEZVOUS ACHIEVED', 'TRANSFER COMPLETE / r ≈ 2'][
-        state.status
-      ]
+  const statusKey = state.status
+    ? ['', 's-impact', 's-rendezvous', 's-transfer'][state.status]
     : paused
-      ? 'PAUSED / READY TO FLY'
+      ? 's-paused'
       : burning
         ? demo
-          ? 'IMPULSE APPLIED'
-          : 'ENGINE BURN / THRUST ON'
+          ? 's-impulse'
+          : 's-burn'
         : demo
-          ? 'DEMO / COASTING'
-          : 'MANUAL / COASTING';
-  if ($('status').textContent !== statusText) $('status').textContent = statusText;
+          ? 's-demo-coast'
+          : 's-manual-coast';
+  say($('status'), statusKey);
   $('banner').hidden = true;
 }
-const LEG_NAMES = [
-  'LEG 1 / 5 · LEAVING THE DOCK',
-  'LEG 2 / 5 · THE CLIMB TO THE BUOY',
-  'LEG 3 / 5 · BELOW THE FLARE FRONT',
-  'LEG 4 / 5 · THE FLARE',
-  'LEG 5 / 5 · THE LAST LEG',
-];
 function updateVoyage() {
   if (!state) return;
   const leg = Math.min(state.leg, 4),
@@ -573,56 +554,59 @@ function updateVoyage() {
   fmt('v-match', state.matchError, 3);
   $('fuel-row').dataset.red = String(red);
   $('fuel-bar').style.width = `${Math.max(0, Math.min(100, (state.fuel / 0.8) * 100))}%`;
-  $('mode-label').textContent = 'THE ICE RUN';
+  say($('mode-label'), 'mode-voyage');
+  // The Ice Run's own reading panel (mission title and copy) moves to the dictionary in C4 #81.
   $('mission-title').textContent = state.leg >= 5 ? 'Lamp Quay.' : 'Carry the ice out.';
   $('mission-copy').textContent =
     'Five legs from the inner dock to Lamp Quay, around the star only: the moon is drawn as a reference and does not pull. ' +
     'Fuel is the ice you were meant to deliver. Two burns per leg is the rule.';
-  $('step-label').textContent = state.leg >= 5 ? 'ARRIVED' : LEG_NAMES[leg];
+  fallback($('mission-title'), true);
+  fallback($('mission-copy'), true);
+  say($('step-label'), state.leg >= 5 ? 'leg-done' : `leg-${leg}`);
   const pod = state.holdNeed > 0;
-  $('guidance').textContent =
+  say(
+    $('guidance'),
     state.leg >= 5
-      ? 'The run is over.'
+      ? 'vg-over'
       : state.drift > 0
-        ? 'Engine dead. A drone from the dock is on its way with fuel.'
+        ? 'vg-drift'
         : pod && state.held > 0
-          ? `Grappled. The pod is pumping across: ${state.held.toFixed(1)} of ${state.holdNeed.toFixed(0)} T.`
+          ? 'vg-grappled'
           : pod
-            ? "Round off on the pod's ring, then cut the engine. It only reaches for a quiet tug."
-            : 'Raise or Lower until the dashed orbit touches the green ring, coast to the ring, then Match.';
+            ? 'vg-pod'
+            : 'vg-ring',
+    { held: state.held.toFixed(1), need: state.holdNeed.toFixed(0) },
+  );
   const burning = !paused && state.command > 0 && state.drift <= 0;
   $('status').dataset.state = state.leg >= 5 ? 'stop' : burning ? 'burn' : red ? 'stop' : 'coast';
-  const statusText =
+  const statusKey =
     state.leg >= 5
-      ? 'RUN COMPLETE'
+      ? 'vs-complete'
       : state.scene >= 0
-        ? 'ON THE CHANNEL'
+        ? 'vs-channel'
         : paused
-          ? 'PAUSED / READY TO FLY'
+          ? 's-paused'
           : state.drift > 0
-            ? 'TANK DRY / DRIFTING'
+            ? 'vs-dry'
             : burning
-              ? [
-                  '',
-                  'RAISE / PROGRADE BURN',
-                  'LOWER / RETROGRADE BURN',
-                  'MATCH / ROUNDING THE ORBIT',
-                ][state.command]
+              ? ['', 'vs-raise', 'vs-lower', 'vs-match'][state.command]
               : red
-                ? 'COASTING / TANK IN THE RED'
-                : 'COASTING';
-  if ($('status').textContent !== statusText) $('status').textContent = statusText;
+                ? 'vs-red'
+                : 'vs-coast';
+  say($('status'), statusKey);
   // The C voyage clears the banner when a heavy scene opens; a scene on screen always hides it.
   const banner = $('banner');
   banner.hidden = !state.banner || state.scene >= 0;
-  banner.textContent =
+  say(
+    banner,
     state.banner === 1
-      ? 'LEG CLEARED'
+      ? 'vb-clear'
       : state.banner === 3
-        ? 'GRAPPLE MISSED / THE POD COMES ROUND AGAIN'
+        ? 'vb-miss'
         : state.count
-          ? 'TANK DRY / DRONE ON ITS WAY'
-          : 'TANK DRY / TOWED BACK BY LAMP QUAY';
+          ? 'vb-drone'
+          : 'vb-tow',
+  );
   banner.dataset.kind = state.banner === 1 ? 'clear' : 'fail';
 }
 
@@ -677,8 +661,9 @@ function draw() {
   layout.reach = extent * scale;
   if (!voyage) layout.gauge = null;
   const grid = Math.max(1, Math.ceil(extent / 6));
-  $('plot-note').textContent =
-    `${extent > 3.7 ? 'Auto fit' : 'Fixed scale'} · 1 grid interval = ${grid} L`;
+  const note = `${obs(extent > 3.7 ? 'note-auto' : 'note-fixed')} · ${obs('note-grid').replace('{n}', String(grid))}`;
+  if ($('plot-note').textContent !== note) $('plot-note').textContent = note;
+  fallback($('plot-note'), false);
   for (let i = -Math.floor(extent / grid); i <= Math.floor(extent / grid); i++) {
     const offset = i * grid * scale;
     line(cx + offset, 0, cx + offset, h, '#8fb6c20d');
@@ -723,7 +708,7 @@ function draw() {
   ctx.fillStyle = '#f5d19e';
   ctx.fill();
   ctx.fillStyle = '#eac994';
-  ctx.fillText('STAR', cx - 34, cy + 22);
+  ctx.fillText(obs('c-star'), cx - 34, cy + 22);
   const [mx, my] = point(state.mx, state.my);
   ctx.beginPath();
   ctx.arc(mx, my, 6, 0, Math.PI * 2);
@@ -733,7 +718,7 @@ function draw() {
   ctx.fillStyle = '#d5d1f6';
   const labelX = Math.max(8, Math.min(w - 150, mx + 12));
   ctx.fillText(
-    voyage || state.mode ? 'MOON / REFERENCE' : 'MOON / RENDEZVOUS',
+    obs(voyage || state.mode ? 'c-moon-ref' : 'c-moon-rdv'),
     labelX,
     Math.max(35, my - 10),
   );
@@ -782,7 +767,7 @@ function draw() {
   }
   ctx.restore();
   ctx.fillStyle = '#eee9df';
-  ctx.fillText('TUG', sx + 20, sy - 12);
+  ctx.fillText(obs('c-tug'), sx + 20, sy - 12);
   if (voyage) drawVoyageMoments(w, h, cx, cy, scale);
 }
 /**
@@ -842,14 +827,15 @@ function drawVoyageRings(cx, cy, scale, point) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = '#9fe0a8';
-  const label =
+  const label = obs(
     state.holdNeed > 0
-      ? "ILSE'S POD"
+      ? 'ring-pod'
       : state.leg === 4
-        ? 'LAMP QUAY'
+        ? 'ring-quay'
         : state.leg === 1
-          ? 'BUOY'
-          : 'TARGET';
+          ? 'ring-buoy'
+          : 'ring-target',
+  );
   ctx.fillText(
     `${label} r = ${state.target.toFixed(2)}`,
     cx - state.target * scale * Math.SQRT1_2 - 4,
@@ -1260,5 +1246,5 @@ Promise.resolve()
   })
   .catch(() => {
     $('status').dataset.state = 'stop';
-    $('status').textContent = 'Could not load the orbital engine. Reload to retry.';
+    say($('status'), 's-failed');
   });
