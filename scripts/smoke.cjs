@@ -344,6 +344,44 @@ async function run() {
   await mobile.evaluate(() => scrollTo(0, 0));
   await capture(mobile, 'mobile');
   await mobile.close();
+  // Languages (#69, docs/i18n.md): ?lang=ja words the moved parts in Japanese, marks the rest English,
+  // and the switch returns to English. Nothing is stored, so a plain reload is English again.
+  const ja = await context.newPage();
+  await ready(ja, `${origin}/?lang=ja`);
+  check((await ja.getAttribute('html', 'lang')) === 'ja', 'the page is Japanese under ?lang=ja');
+  check(
+    (await ja.textContent('.mastnote')) === '軌道力学の観測所',
+    'the observatory words in Japanese',
+  );
+  check(
+    (await ja.getAttribute('#mute', 'aria-label')) === '音楽を消す',
+    'the mute name in Japanese',
+  );
+  check(
+    (await ja.getAttribute('.workspace', 'lang')) === 'en',
+    'untranslated panels are marked English',
+  );
+  await ja.click('#lang');
+  check((await ja.getAttribute('html', 'lang')) === 'en', 'switching back restores English');
+  check(
+    (await ja.textContent('.mastnote')) === 'AN ORBITAL MECHANICS OBSERVATORY',
+    'switching back restores the English words',
+  );
+  check(
+    (await ja.getAttribute('.workspace', 'lang')) === null,
+    'English page has no fallback marks',
+  );
+  await ja.click('#lang');
+  await ja.reload();
+  await ja.waitForFunction(() => window.orbitView?.snapshot);
+  check(
+    (await ja.getAttribute('html', 'lang')) === 'ja',
+    'the language comes from the address only',
+  );
+  await ja.goto(`${origin}/`);
+  await ja.waitForFunction(() => window.orbitView?.snapshot);
+  check((await ja.getAttribute('html', 'lang')) === 'en', 'the language is not stored');
+  await ja.close();
   // Artwork is optional for simulation. Block both assets; then engine failures are explicit.
   const fallback = await context.newPage();
   await fallback.route('**/art/**', (route) => route.fulfill({ status: 200, body: '' }));
