@@ -8,19 +8,19 @@
   <script defer src="cr3bp.js"></script><script type="module" src="lagrange.js"></script>
 </head>
 <body>
-  <header><a href="./" class="back">← Orbital observatory</a><span>GRAVITY WELL / LAB 02</span></header>
+  <header data-i18n-fallback><a href="./" class="back">← Orbital observatory</a><span>GRAVITY WELL / LAB 02</span></header>
   <main>
-    <div class="intro"><p class="eyebrow">THE ROTATING FRAME</p><h1>Five places to keep pace.</h1><p>Two orbiting masses, one weightless traveller. Rotate with the pair and their five equilibrium points stand still.</p></div>
+    <div class="intro" data-i18n-fallback><p class="eyebrow">THE ROTATING FRAME</p><h1>Five places to keep pace.</h1><p>Two orbiting masses, one weightless traveller. Rotate with the pair and their five equilibrium points stand still.</p></div>
     <section class="lab" aria-label="Lagrange laboratory">
-      <div class="plots">
-        <div class="plot-title"><h2>Zero-velocity map</h2><span id="frame">Barycentric · separation 1 L</span></div>
+      <div class="plots"><div id="coach" class="coach" hidden role="status"><span class="coach-finger" aria-hidden="true">☝</span><p id="coach-text" class="coach-text"></p><span id="coach-count" class="coach-count"></span><button id="coach-skip" class="coach-skip" type="button">Skip</button></div>
+        <div class="plot-title" data-i18n-fallback><h2>Zero-velocity map</h2><span id="frame">Barycentric · separation 1 L</span></div>
         <canvas id="map" role="img" aria-label="Rotating frame: L1 to L5, the two masses, the traveller and the zero-velocity boundary"></canvas>
-        <div class="legend"><span class="forbidden">▧ Forbidden: 2Ω &lt; displayed C</span><span class="boundary">━ Zero velocity</span><span class="track">━ Traveller's path</span><span>＋ L1–L5</span><span class="primary-a">● primary</span><span class="primary-b">● secondary</span></div>
-        <p id="comparison">The boundary uses the traveller's initial Jacobi constant.</p>
-        <div class="plot-title"><h2>Does C stay constant?</h2><span id="error">Loading C engine…</span></div>
+        <div class="legend" data-i18n-fallback><span class="forbidden">▧ Forbidden: 2Ω &lt; displayed C</span><span class="boundary">━ Zero velocity</span><span class="track">━ Traveller's path</span><span>＋ L1–L5</span><span class="primary-a">● primary</span><span class="primary-b">● secondary</span></div>
+        <p id="comparison" data-i18n-fallback>The boundary uses the traveller's initial Jacobi constant.</p>
+        <div class="plot-title" data-i18n-fallback><h2>Does C stay constant?</h2><span id="error">Loading C engine…</span></div>
         <canvas id="jacobi" role="img" aria-label="Jacobi constant error against elapsed time"></canvas>
       </div>
-      <aside>
+      <aside data-i18n-fallback>
         <p class="eyebrow">TRY AN ORBIT</p><h2 id="experiment">A little nudge at L4.</h2>
         <p id="guidance">Start the L4 libration. The displaced traveller loops near the triangular point while C stays constant.</p>
         <div class="presets"><button type="button" id="l4" disabled>L4 libration</button><button type="button" id="l1" disabled>L1 passage</button></div>
@@ -37,9 +37,9 @@
         <p class="note">The point masses are singular. The run stops at 60 T or before a step exceeds |ΔC| = 1e−6. An open neck permits passage; it does not promise one.</p>
       </aside>
     </section>
-    <section class="points"><h2>Where the forces balance</h2><p>Coordinates in the rotating frame; velocity is zero at equilibrium. L4 and L5 form equilateral triangles with the masses.</p><div class="table-wrap"><table><thead><tr><th>Point</th><th>x / L</th><th>y / L</th><th>C / (L²/T²)</th></tr></thead><tbody id="points"></tbody></table></div></section>
-    <footer><p>Numerical model and contours: C → WebAssembly. No server, saved data or audio.</p><a href="./">Back to free flight and The Ice Run →</a></footer>
+    <section class="points" data-i18n-fallback><h2>Where the forces balance</h2><p>Coordinates in the rotating frame; velocity is zero at equilibrium. L4 and L5 form equilateral triangles with the masses.</p><div class="table-wrap"><table><thead><tr><th>Point</th><th>x / L</th><th>y / L</th><th>C / (L²/T²)</th></tr></thead><tbody id="points"></tbody></table></div></section>
+    <footer data-i18n-fallback><p>Numerical model and contours: C → WebAssembly. No server, saved data or audio.</p><a href="./">Back to free flight and The Ice Run →</a></footer>
   </main>
-  <noscript>This laboratory needs JavaScript and WebAssembly. The C terminal edition exports the same results with --lagrange.</noscript>
+  <noscript data-i18n-fallback>This laboratory needs JavaScript and WebAssembly. The C terminal edition exports the same results with --lagrange.</noscript>
 </body>
 </html>
