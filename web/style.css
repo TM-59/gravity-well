@@ -1122,6 +1122,16 @@ body[data-mode="voyage"] .flight-only {
   .controls #reset {
     margin-left: 0;
   }
+  /* #86: the three held controls share one row and Reset/Restart takes the next, so no word is cut off. */
+  .controls button[data-control],
+  .controls button[data-voyage] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .controls #reset,
+  .controls #voyage-reset {
+    flex: 1 1 100%;
+  }
 }
 @media (max-width: 720px) {
   .hero {
