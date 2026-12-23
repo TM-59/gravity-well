@@ -1,5 +1,6 @@
 /* Only presentation lives here. Every state value and integration step is C. */
 import { BgmPlayer, cue } from './bgm.js';
+import { getLang, obs, onLang, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -892,10 +893,21 @@ let muted = false;
 function setMuted(value) {
   muted = value;
   muteButton.setAttribute('aria-pressed', String(muted));
-  muteButton.setAttribute('aria-label', muted ? 'Play music' : 'Mute music');
-  muteButton.title = muted ? 'Music off · N plays' : 'Music on · N mutes';
+  muteButton.setAttribute('aria-label', obs(muted ? 'play' : 'mute'));
+  muteButton.title = obs(muted ? 'mute-off' : 'mute-on');
 }
 muteButton.onclick = () => setMuted(!muted);
+// ------------------------------------------------------------------ languages (docs/i18n.md)
+// One switch for the whole page. Screens not yet moved to the dictionary stay English (marked lang="en").
+const langButton = $as('lang', HTMLButtonElement);
+onLang((lang) => {
+  langButton.textContent = obs('lang');
+  langButton.lang = lang === 'en' ? 'ja' : 'en';
+  langButton.setAttribute('aria-label', obs('lang-label'));
+  setMuted(muted);
+});
+langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
+setLang(startLang());
 window.addEventListener('pointerdown', () => music.unlock(), true);
 window.addEventListener(
   'keydown',
