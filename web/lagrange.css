@@ -336,3 +336,61 @@ footer {
     padding: 14px;
   }
 }
+/* The lab's walk-through card (#76, docs/tutorial.md): above the map in the page flow, so it never covers a curve. */
+.coach {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 2px solid #ffe27a;
+  border-radius: 8px;
+  background: #0f1a24;
+  color: #fffbe6;
+}
+.coach[hidden],
+.coach-skip[hidden] {
+  display: none;
+}
+.coach[data-kind="note"] {
+  border-color: var(--cyan);
+}
+.coach-finger {
+  grid-row: span 2;
+  font-size: 28px;
+  line-height: 1;
+  color: #ffe27a;
+}
+.coach-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.coach-count {
+  font-size: 14px;
+  color: var(--muted);
+}
+.coach-skip {
+  grid-column: 2 / 4;
+  justify-self: end;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.coach-target {
+  outline: 3px solid #ffe27a;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coach-target {
+    animation: coach-pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes coach-pulse {
+  50% {
+    outline-color: #ffe27a33;
+  }
+}
