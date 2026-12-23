@@ -1,7 +1,7 @@
 // Only drawing, controls and timing. All states, potentials, roots and contour
 // edge intersections come from the same C functions as the terminal output.
 import { createCoach } from './coach.js';
-import { setLang, startLang } from './i18n.js';
+import { getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -113,26 +113,23 @@ function update() {
   if (!state) return;
   $('l4').setAttribute('aria-pressed', String(preset === 0));
   $('l1').setAttribute('aria-pressed', String(preset === 1));
-  $('pause').textContent = state.status
-    ? 'Stopped'
-    : paused
-      ? state.time
-        ? 'Resume'
-        : 'Start'
-      : 'Pause';
+  say(
+    $('pause'),
+    state.status ? 'lb-stopped' : paused ? (state.time ? 'p-resume' : 'lb-start') : 'p-pause',
+  );
   $as('pause', HTMLButtonElement).disabled = Boolean(state.status);
-  $('experiment').textContent = preset ? 'Through the L1 gateway.' : 'A little nudge at L4.';
-  $('guidance').textContent = preset
-    ? 'The traveller starts to the left of L1, moving right. Watch it pass the gateway; the primaries stay fixed in this rotating view.'
-    : 'The displaced traveller loops near L4. Let it run, then compare the open and closed boundaries around L1.';
-  $('run-status').textContent =
+  say($('experiment'), preset ? 'lb-exp-l1' : 'lb-exp-l4');
+  say($('guidance'), preset ? 'lb-g-l1' : 'lb-g-l4');
+  say(
+    $('run-status'),
     state.status === 1
-      ? 'Stopped before a close encounter exceeds the accuracy budget. Reset to try again.'
+      ? 'lb-rs-close'
       : state.status === 2
-        ? '60 T observation complete. Reset to start again.'
+        ? 'lb-rs-done'
         : paused
-          ? 'Ready / time paused'
-          : 'Coasting / no thrust';
+          ? 'lb-rs-ready'
+          : 'lb-rs-coast',
+  );
   $('time').textContent = state.time.toFixed(2);
   $('c').textContent = state.c.toFixed(9);
   $('boundary-c').textContent = state.level.toFixed(9);
@@ -140,24 +137,22 @@ function update() {
   $('mu').textContent = state.mu.toFixed(9);
   $('mass-out').textContent = state.mu.toFixed(4);
   const stable = state.growth4 === 0;
-  $('stability').textContent = stable
-    ? `μ is below Routh's limit ${state.routh.toFixed(5)}: L4 and L5 are linearly stable.`
-    : `μ is above Routh's limit ${state.routh.toFixed(5)}: a nudge at L4 spirals away, e-folding every ${(1 / state.growth4).toFixed(1)} T.`;
-  $('periods').textContent = stable
-    ? `${((2 * Math.PI) / state.wShort).toFixed(2)} · ${((2 * Math.PI) / state.wLong).toFixed(2)}`
-    : 'none (unstable)';
+  say($('stability'), stable ? 'lb-stable' : 'lb-unstable', {
+    routh: state.routh.toFixed(5),
+    fold: (1 / state.growth4).toFixed(1),
+  });
+  if (stable)
+    $('periods').textContent =
+      `${((2 * Math.PI) / state.wShort).toFixed(2)} · ${((2 * Math.PI) / state.wLong).toFixed(2)}`;
+  else say($('periods'), 'lb-none');
   $('growth4').textContent = state.growth4.toFixed(4);
   $('growth1').textContent = state.growth1.toFixed(4);
   $('hill').textContent = state.hill.toFixed(4);
-  $('view').textContent = inertial ? 'View: inertial frame' : 'View: rotating frame';
+  say($('view'), inertial ? 'lb-view-in' : 'lb-view-rot');
   $('view').setAttribute('aria-pressed', String(inertial));
-  $('frame').textContent = inertial
-    ? 'Inertial · the pair turns once per 2π T'
-    : 'Rotating with the pair · separation 1 L';
+  say($('frame'), inertial ? 'lb-frame-in' : 'lb-frame-rot');
   $('error').textContent = `max |ΔC| ${state.error.toExponential(2)}`;
-  $('comparison').textContent = level
-    ? 'Comparison only: grey regions use the selected boundary C. The amber traveller keeps its own C, shown in the data panel.'
-    : 'The boundary uses the traveller’s initial C; it cannot enter the grey regions while C is conserved.';
+  say($('comparison'), level ? 'lb-cmp-other' : 'lb-cmp-own');
 }
 /** @param {string} id */
 function context(id) {
@@ -378,6 +373,18 @@ Object.defineProperty(window, 'lagrangeView', {
     },
   }),
 });
+// C5 #82: one switch for the lab, the address keeps the language for the way back. Nothing is stored.
+const langButton = $as('lang', HTMLButtonElement);
+onLang((lang) => {
+  langButton.textContent = obs('lang');
+  langButton.lang = lang === 'en' ? 'ja' : 'en';
+  langButton.setAttribute('aria-label', obs('lb-lang-label'));
+  const back = lang === 'ja' ? './?lang=ja' : './';
+  $as('back', HTMLAnchorElement).href = back;
+  $as('back2', HTMLAnchorElement).href = back;
+  if (state) update();
+});
+langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
 setLang(startLang());
 Promise.resolve()
   .then(() => createLagrange())
@@ -396,5 +403,5 @@ Promise.resolve()
     requestAnimationFrame(frame);
   })
   .catch(() => {
-    $('run-status').textContent = 'Could not load the C engine. Reload to retry.';
+    say($('run-status'), 'lb-rs-failed');
   });
