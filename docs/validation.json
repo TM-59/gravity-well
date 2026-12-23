@@ -1,5 +1,5 @@
 {
-  "checks": 36,
+  "checks": 45,
   "errors": 0,
   "externalRequests": 0,
   "manual": {
@@ -16,11 +16,20 @@
   },
   "screenshots": [
     "before.png",
+    "bgm-orbit.png",
+    "bgm-quay.png",
+    "bgm-story.png",
+    "bgm-voyage.png",
     "circularized.jpg",
     "ice-run-bottom.jpg",
     "ice-run-choice.jpg",
     "ice-run-ending.jpg",
     "ice-run.jpg",
+    "lagrange-1024x768.png",
+    "lagrange-1440x1000.png",
+    "lagrange-390x844.png",
+    "lagrange-844x390.png",
+    "lagrange-inertial-1440x1000.png",
     "manual-flight.jpg",
     "mobile-ice-run.jpg",
     "mobile.jpg",
