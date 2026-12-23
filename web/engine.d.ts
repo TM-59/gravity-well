@@ -150,6 +150,8 @@ interface LabSnapshot extends LabState {
   levelIndex: number;
   points: number[][];
   trailLength: number;
+  /** The lab walk-through: running lesson, its step and the lessons read in this tab (#76). */
+  coach: { lesson: string | null; step: number; seen: string[] };
 }
 
 interface Window {

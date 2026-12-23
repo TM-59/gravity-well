@@ -1,5 +1,8 @@
 // Only drawing, controls and timing. All states, potentials, roots and contour
 // edge intersections come from the same C functions as the terminal output.
+import { createCoach } from './coach.js';
+import { setLang, startLang } from './i18n.js';
+
 /** @param {string} id */
 const $ = (id) => {
   const element = document.getElementById(id);
@@ -288,9 +291,30 @@ function frame(now) {
     update();
     draw();
   }
+  coachFrame();
   last = now;
   requestAnimationFrame(frame);
 }
+// ------------------------------------------------------------------ the lab's walk-through (#76, docs/tutorial.md)
+// Each step waits for your own input (a preset, a pause, the view, the neck level); nothing here presses a control
+// or sets a C value, and the stop rule stays the C's. Read marks last for this tab only.
+const coach = createCoach();
+const used = { preset: false, paused: false, view: false, level: false };
+/** @type {import('./coach.js').Step[]} */
+const labSteps = [
+  { target: '.presets', key: 'lab-pick', done: () => used.preset },
+  { target: '#pause', key: 'lab-pause', done: () => used.paused },
+  { target: '#view', key: 'lab-view', done: () => used.view },
+  { target: '#level', key: 'lab-level', done: () => used.level },
+];
+function coachFrame() {
+  if (!state) return;
+  coach.teach('lab', labSteps);
+  const now = performance.now();
+  if (state.status) coach.tellOnce('lab-stop', now);
+  coach.tick(now, false);
+}
+$('coach-skip').onclick = () => coach.skip();
 function pause() {
   if (!engine) return;
   paused = true;
@@ -298,15 +322,18 @@ function pause() {
   update();
 }
 $('l4').onclick = () => {
+  used.preset = true;
   preset = 0;
   reset(true);
 };
 $('l1').onclick = () => {
+  used.preset = true;
   preset = 1;
   reset(true);
 };
 $('pause').onclick = () => {
   paused = !paused;
+  if (paused && state && state.time > 0) used.paused = true;
   elapsed = 0;
   update();
 };
@@ -316,11 +343,13 @@ $('mass').oninput = () => {
   reset(false);
 };
 $('view').onclick = () => {
+  used.view = true;
   inertial = !inertial;
   update();
   draw();
 };
 $('level').onchange = () => {
+  used.level = true;
   level = Number($as('level', HTMLSelectElement).value);
   reset(false);
 };
@@ -343,11 +372,13 @@ Object.defineProperty(window, 'lagrangeView', {
               core()._lab_point_y(i + 1),
             ]),
             trailLength: trail.length,
+            coach: coach.view(),
           }
         : null;
     },
   }),
 });
+setLang(startLang());
 Promise.resolve()
   .then(() => createLagrange())
   .then((module) => {
