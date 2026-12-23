@@ -418,6 +418,33 @@ async function run() {
       (await learn.locator('#coach').isHidden()),
     'Skip ends a lesson and remembers it for the tab',
   );
+  // B5 (#77): the how-to-play page shows what was read and lets a lesson run again, touching nothing else.
+  await learn.locator('#howto-open').click();
+  check(await learn.locator('#howto').isVisible(), 'the how-to-play page opens');
+  check(
+    (await learn.locator('[data-lesson="flight"] .howto-state.read').count()) === 1 &&
+      (await learn.locator('[data-lesson="voyage"] .howto-state.read').count()) === 0,
+    'the page marks read and unread lessons for this tab',
+  );
+  check(
+    (await learn.locator('[data-lesson="voyage"] li').count()) === 3,
+    'the page lists every step of a lesson',
+  );
+  const before = await observe(learn);
+  await learn.locator('.howto-practise[data-lesson="flight"]').click();
+  check(await learn.locator('#howto').isHidden(), 'practise again closes the page');
+  const after = await observe(learn);
+  check(
+    !after.coach.seen.includes('flight') &&
+      after.time >= before.time &&
+      after.dv === before.dv &&
+      after.mode === before.mode &&
+      after.paused === before.paused,
+    'practise again only forgets the read mark',
+  );
+  await learn.getByRole('button', { name: 'Take control' }).click();
+  await learn.clock.runFor(200);
+  check((await observe(learn)).coach.lesson === 'flight', 'the practised lesson runs once more');
   await learn.reload();
   await learn.waitForFunction(() => window.orbitView?.snapshot);
   check((await observe(learn)).coach.seen.length === 0, 'what was read is not stored');

@@ -120,6 +120,14 @@ async function run() {
     await page.waitForFunction(() => window.lagrangeView?.snapshot);
     await page.clock.install();
     check((await snap(page)).paused, 'starts paused');
+    // #76: the lab's walk-through waits for your own preset, pause, view and neck level.
+    await page.clock.runFor(100);
+    check(await page.locator('#coach').isVisible(), 'the lab shows its walk-through card');
+    check(
+      await page.locator('.presets.coach-target').isVisible(),
+      'the first card lights the presets',
+    );
+    check((await snap(page)).coach.step === 0, 'the card waits for a preset');
     check((await page.locator('#points tr').count()) === 5, 'five points in the real DOM');
     await activate(page.getByRole('button', { name: 'L4 libration', exact: true }));
     await page.clock.runFor(1500);
@@ -129,6 +137,7 @@ async function run() {
     const stopped = await snap(page);
     await page.clock.runFor(400);
     check((await snap(page)).time === stopped.time, 'pause freezes C time');
+    check((await snap(page)).coach.step === 2, 'a real preset and pause move to the view card');
     await page.selectOption('#level', '1');
     const closed = await snap(page);
     check(
@@ -241,10 +250,13 @@ async function run() {
           [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
       );
       const fonts = els.map((e) => parseFloat(getComputedStyle(e).fontSize));
-      const targets = [...document.querySelectorAll('button,select,a,input')].map((e) => {
-        const r = e.getBoundingClientRect();
-        return [r.width, r.height];
-      });
+      // Only controls on screen are tap targets (a hidden coach card or its Skip has no box), as for the text above.
+      const targets = [...document.querySelectorAll('button,select,a,input')]
+        .filter((e) => e.getClientRects().length)
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          return [r.width, r.height];
+        });
       return {
         minFont: Math.min(...fonts, ...(window.canvasFonts ?? [])),
         minTarget: Math.min(...targets.flat()),
