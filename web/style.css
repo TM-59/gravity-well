@@ -704,10 +704,17 @@ body[data-mode="voyage"] .flight-only {
   max-width: 62ch;
   color: #e6e1d6;
 }
+/* The reading panel's layers (#81, docs/i18n.md): the result (C values) on top, then the speaker as a label,
+ * the line, the narration in italics, the note with a rule, and the answers last. */
 #scene-text b {
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: #8ddbe31f;
   color: var(--cyan);
   font-weight: 600;
-  margin-right: 4px;
+  letter-spacing: 0.5px;
 }
 #scene-text .narration {
   color: var(--muted);
@@ -799,6 +806,7 @@ body[data-mode="voyage"] .flight-only {
 }
 #scene.heavy #scene-text b {
   color: #b9c2c9;
+  background: #ffffff10;
 }
 #scene.heavy #scene-options .primary {
   background: #1f2a31;
