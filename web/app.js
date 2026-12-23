@@ -2,6 +2,7 @@
 import { BgmPlayer, cue } from './bgm.js';
 import { BURST_SECONDS, drawBurst, drawFrame, drawGauge } from './celebrate.js';
 import { createCoach } from './coach.js';
+import { startHowTo } from './howto.js';
 import { getLang, obs, onLang, setLang, startLang } from './i18n.js';
 
 /** @param {string} id */
@@ -1082,6 +1083,17 @@ function coachFrame() {
   coach.tick(now, welcome || scene);
 }
 $('coach-skip').onclick = () => coach.skip();
+// B5 (#77): the how-to-play page reads the same lessons; "Practise again" only forgets the read mark.
+/** @param {import('./coach.js').Step[]} list */
+const keysOf = (list) => list.map((step) => step.key);
+const howto = startHowTo(coach, [
+  ['flight', keysOf(flightSteps)],
+  ['demo', keysOf(demoSteps)],
+  ['voyage', keysOf(voyageSteps)],
+]);
+onLang(() => {
+  if ($as('howto', HTMLDialogElement).open) howto.paint();
+});
 // ------------------------------------------------------------------ music (docs/bgm.md)
 // Ballad on the welcome, manual flight and the demonstration, a pulse track while flying a leg of
 // the Ice Run, quiet music under a scene and its own track at Lamp Quay. Nothing loads before the
