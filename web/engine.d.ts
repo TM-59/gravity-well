@@ -114,6 +114,8 @@ interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   burst: boolean;
   /** The result block at the top of the open scene: cleared, quiet or quay (#72). */
   result: string | null;
+  /** The walk-through: running lesson, its step and the lessons read in this tab (#73–#75). */
+  coach: { lesson: string | null; step: number; seen: string[] };
 }
 
 /** web/lagrange.js: the C values of the lab (enum LabValue order). */
