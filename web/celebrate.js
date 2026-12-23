@@ -52,14 +52,16 @@ export function drawBurst(ctx, { w, h, cx, cy, ring }, age, leg) {
       ctx.restore();
     }
   }
-  const size = Math.min(72, Math.max(34, w / 9)),
+  const title = obs('burst-cleared').replace('{n}', String(leg)),
     pop = still ? 1 : 1 + 0.25 * Math.max(0, 1 - k * 4);
+  // The largest type that keeps the words inside 90 % of the chart, even at the height of the pop.
+  ctx.font = '700 72px ui-sans-serif,system-ui,sans-serif';
+  const size = Math.max(16, Math.min(72, (72 * w * 0.9) / (ctx.measureText(title).width * 1.25)));
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.font = `700 ${Math.round(size * pop)}px ui-sans-serif,system-ui,sans-serif`;
   ctx.globalAlpha = Math.min(1, fade * 1.6);
-  const title = obs('burst-cleared').replace('{n}', String(leg));
   ctx.lineWidth = 8;
   ctx.strokeStyle = '#06110c';
   ctx.strokeText(title, w / 2, h / 2 - size * 0.35);
@@ -68,9 +70,9 @@ export function drawBurst(ctx, { w, h, cx, cy, ring }, age, leg) {
   ctx.font = `600 ${Math.round(Math.max(16, size * 0.36))}px ui-sans-serif,system-ui,sans-serif`;
   const sub = obs('burst-matched');
   ctx.lineWidth = 6;
-  ctx.strokeText(sub, w / 2, h / 2 + size * 0.45);
+  ctx.strokeText(sub, w / 2, h / 2 + size * 0.6);
   ctx.fillStyle = '#9fe0a8';
-  ctx.fillText(sub, w / 2, h / 2 + size * 0.45);
+  ctx.fillText(sub, w / 2, h / 2 + size * 0.6);
   ctx.restore();
 }
 
