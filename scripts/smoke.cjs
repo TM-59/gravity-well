@@ -142,6 +142,8 @@ async function flyIceRun(page, { route, ilse, shots }) {
           const quiet =
             !v.bannerShown && v.banner === 0 && (await page.locator('#scene.heavy').isVisible());
           if (shots && v.scene === 'ilse') await capture(page, 'ice-run-bottom');
+          if (v.scene !== 'flare')
+            check(v.result === 'quiet', 'a heavy scene shows the leg as one plain line');
           await page
             .locator('#scene-options button')
             .nth(v.scene === 'ilse' ? ilse : 0)
@@ -153,14 +155,25 @@ async function flyIceRun(page, { route, ilse, shots }) {
           continue;
         }
         if (v.scene === 'quay') {
+          check(v.result === 'quay', 'Lamp Quay stacks up the whole run');
           if (shots) await capture(page, 'ice-run-ending');
           return { order, ending: v.ending, endingText: v.sceneText, heavyQuiet, time: v.time };
         }
+        if (v.scene === 'route' || v.scene === 'beacon')
+          check(v.result === 'cleared', 'an ordinary leg opens its scene with the result');
         if (shots && v.scene === 'route') await capture(page, 'ice-run-choice');
         await page
           .locator('#scene-options button')
           .nth(v.scene === 'route' ? route : 0)
           .click();
+        if (v.scene === 'route' || v.scene === 'beacon') {
+          await page.clock.runFor(300);
+          // After the buoy the flare (a heavy scene) takes the screen: no burst over it.
+          const after = await observe(page);
+          if (after.scene === 'flare') check(!after.burst, 'no burst over a heavy scene');
+          else check(after.burst, 'the cleared leg bursts over the chart');
+          if (shots && v.scene === 'route') await capture(page, 'ice-run-cleared');
+        }
         phase = 'transfer';
         continue;
       }
