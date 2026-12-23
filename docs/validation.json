@@ -1,5 +1,5 @@
 {
-  "checks": 45,
+  "checks": 59,
   "errors": 0,
   "externalRequests": 0,
   "manual": {
@@ -23,6 +23,7 @@
     "circularized.jpg",
     "ice-run-bottom.jpg",
     "ice-run-choice.jpg",
+    "ice-run-cleared.jpg",
     "ice-run-ending.jpg",
     "ice-run.jpg",
     "lagrange-1024x768.png",
