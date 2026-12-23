@@ -367,6 +367,8 @@ function showScene() {
   $('scene-title').textContent = s.title;
   const text = $('scene-text');
   text.replaceChildren();
+  const result = legResult(s);
+  if (result) text.append(result);
   const lines = s.endings
     ? s.endings[state.ending === 0 ? 0 : 1].map((line) => ['', line])
     : s.heldLines && state.turned === 1
@@ -401,6 +403,55 @@ function showScene() {
   box.scrollTop = 0;
   const first = options.firstElementChild;
   if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+}
+// Scenes that open because a leg was cleared (src/voyage.c clear_leg), and the summary at their top (#72).
+const CLEAR_SCENES = ['route', 'beacon', 'ilse', 'silence', 'quay'];
+/**
+ * The leg's result at the top of the scene it opened: large and green after an ordinary leg, a single
+ * plain line under a heavy scene (no colour of success), and the whole run stacked up at Lamp Quay.
+ * Tows are listed as what they are, failures that cost the run, never as achievements.
+ * @param {Scene} s
+ */
+function legResult(s) {
+  if (!state || !CLEAR_SCENES.includes(s.id)) return null;
+  const box = document.createElement('div');
+  box.id = 'scene-result';
+  box.lang = getLang();
+  const n = String(Math.min(state.leg, 5));
+  if (s.heavy) {
+    box.className = 'quiet';
+    box.textContent = obs('res-reached').replace('{n}', n);
+    return box;
+  }
+  const quay = s.id === 'quay';
+  box.className = quay ? 'quay' : 'cleared';
+  const head = document.createElement('p');
+  head.className = 'result-head';
+  head.textContent = quay ? obs('res-quay') : obs('res-leg').replace('{n}', n);
+  const pips = document.createElement('p');
+  pips.className = 'result-pips';
+  pips.setAttribute('aria-hidden', 'true');
+  pips.textContent = '●'.repeat(Number(n)) + '○'.repeat(5 - Number(n));
+  const list = document.createElement('dl');
+  /** @type {[string, string, string, boolean][]} icon, label key, value, cost */
+  const rows = [
+    ['◔', 'res-tank', `${state.fuel.toFixed(3)} L/T`, false],
+    ['⟲', 'res-tows', String(state.tows), state.tows > 0],
+    ['▼', 'res-red', `${state.red.toFixed(1)} T`, state.red > 0],
+  ];
+  if (quay) rows.push(['◷', 'res-clock', `${state.time.toFixed(1)} T`, false]);
+  for (const [icon, key, value, cost] of rows) {
+    const row = document.createElement('div');
+    if (cost) row.className = 'cost';
+    const dt = document.createElement('dt');
+    dt.textContent = `${icon} ${obs(key)}`;
+    const dd = document.createElement('dd');
+    dd.textContent = value;
+    row.append(dt, dd);
+    list.append(row);
+  }
+  box.append(head, pips, list);
+  return box;
 }
 /** @param {number} option */
 function answer(option) {
