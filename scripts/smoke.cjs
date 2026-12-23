@@ -349,6 +349,26 @@ async function run() {
     .evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).fontSize)));
   check(Math.min(...sizes) >= 13, 'scene text readable on a phone');
   await mobile.locator('#scene-options button').first().click();
+  // #85: on a narrow chart (a phone held sideways) the corner gauge stays outside the drawn circle.
+  await mobile.setViewportSize({ width: 667, height: 375 });
+  await mobile.clock.runFor(300);
+  const layout = (await observe(mobile)).layout;
+  // #86: held sideways, every control shows its whole name.
+  const cut = await mobile
+    .locator('#voyage-controls button')
+    .evaluateAll((list) => list.filter((b) => b.scrollWidth > b.clientWidth + 1).length);
+  check(cut === 0, 'no control name is cut off on a phone held sideways');
+  await mobile.setViewportSize({ width: 390, height: 844 });
+  check(layout.gauge !== null, 'the corner gauge is drawn on a phone');
+  if (layout.gauge) {
+    const { x, y, w, h } = layout.gauge,
+      nx = Math.max(x, Math.min(layout.cx, x + w)),
+      ny = Math.max(y, Math.min(layout.cy, y + h));
+    check(
+      Math.hypot(layout.cx - nx, layout.cy - ny) >= layout.reach - 0.5,
+      'the corner gauge does not cover the chart on a phone held sideways',
+    );
+  }
   for (const el of await mobile.locator('#voyage-controls button').all()) {
     const rect = await boxOf(el);
     check(rect.width >= 44 && rect.height >= 44, 'ice run control at least 44 px');
