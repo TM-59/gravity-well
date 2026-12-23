@@ -111,6 +111,14 @@ let paused = true,
   burstAt = -BURST_SECONDS,
   burstLeg = 0,
   bannerSeen = false;
+/** Where the last frame drew the chart, for automated checks (#85). */
+const layout = {
+  cx: 0,
+  cy: 0,
+  reach: 0,
+  /** @type {{ x: number, y: number, w: number, h: number } | null} */
+  gauge: null,
+};
 /** @type {Set<string>} */
 const keys = new Set();
 /** @type {Map<number, string>} */
@@ -645,6 +653,10 @@ function draw() {
     cy = h / 2;
   /** @type {(x: number, y: number) => [number, number]} */
   const point = (x, y) => [cx + x * scale, cy - y * scale];
+  layout.cx = cx;
+  layout.cy = cy;
+  layout.reach = extent * scale;
+  if (!voyage) layout.gauge = null;
   const grid = Math.max(1, Math.ceil(extent / 6));
   $('plot-note').textContent =
     `${extent > 3.7 ? 'Auto fit' : 'Fixed scale'} · 1 grid interval = ${grid} L`;
@@ -770,7 +782,7 @@ function drawVoyageMoments(w, h, cx, cy, scale) {
   if (flying) {
     const burning = !paused && state.command > 0 && state.drift <= 0 && state.fuel > 0;
     drawFrame(ctx, w, h, burning ? 'burn' : state.fuel < state.redLine ? 'red' : null, now);
-    drawGauge(ctx, w, {
+    const g = drawGauge(ctx, w, {
       fuel: state.fuel,
       redLine: state.redLine,
       target: state.target,
@@ -782,7 +794,9 @@ function drawVoyageMoments(w, h, cx, cy, scale) {
       held: state.held,
       holdNeed: state.holdNeed,
     });
-  }
+    // The drawn footprint: the dark disc (radius + 4) and the row of leg pips below it.
+    layout.gauge = { x: g.x - 4, y: g.y - 4, w: g.size + 8, h: g.size + 20 };
+  } else layout.gauge = null;
   const cleared = state.banner === 1 && state.scene < 0;
   // A scene takes the whole chart: a burst still running stops rather than play on behind it or after it.
   if (state.scene >= 0) burstAt = -BURST_SECONDS;
@@ -1053,6 +1067,7 @@ Object.defineProperty(window, 'orbitView', {
         heavyLog: heavyLog.map((h) => ({ ...h })),
         sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
         burst: performance.now() / 1000 - burstAt < BURST_SECONDS,
+        layout: { ...layout, gauge: layout.gauge && { ...layout.gauge } },
         result: $('scene').hidden
           ? null
           : (document.getElementById('scene-result')?.className ?? null),
