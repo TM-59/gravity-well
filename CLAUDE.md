@@ -41,3 +41,7 @@ Codex built-in image_gen が生成したオリジナルの宇宙船原画2枚を
 既存作品の名称・意匠、第三者画像の持込みは許可しない。
 ヘッダーの装飾画と地図上の船のスプライトへ実描画し、科学図の軌道・目盛りは計算から描く。
 初期ダウンロードは原画を含め10,000,000 B以下。
+
+## Branches
+
+- Work branch → pull request into `dev` (development and checks) → production only through a pull request from `dev` into `main` (merge commit). `main` is protected: pull request required, no force push, no deletion. Do not push to `main` directly.
