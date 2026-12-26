@@ -3,6 +3,7 @@
  * same integrator (src/orbit.c), flight controller (src/flight.c) and story layer (src/voyage.c)
  * the program uses; nothing here changes them. */
 #include "../src/assist.h"
+#include "../src/decay.h"
 #include "../src/flight.h"
 #include "../src/orbit.h"
 #include "../src/roche.h"
@@ -1201,6 +1202,58 @@ static void fig_assist(void)
           g.speed_out, 0.0);
 }
 
+/* S37: orbital decay, node radius against orbit number for three starts, and the loss per orbit
+ * against the small-drag estimate. */
+static void fig_decay(void)
+{
+    const Atmosphere air = {1e-3, 0.02, 1.0};
+    static double radii[600];
+    const double starts[] = {1.05, 1.08, 1.1};
+    float *ys[] = {ya, yb, yc};
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        int passes = decay_run(air, starts[i], (DecayOut){600, radii});
+        for (int k = 0; k < 600; k++) {
+            xs[k] = (float)k;
+            ys[i][k] = (float)(k < passes ? radii[k] - 1.0 : 0.0);
+        }
+        n = 600;
+    }
+    Series sa[] = {{"start 0.05", ya, "#1f77b4"},
+                   {"start 0.08", yb, "#2ca02c"},
+                   {"start 0.10", yc, "#d62728"}};
+    plot("decay-altitude.svg", "Orbital decay: altitude at each ascending node", "orbit",
+         "altitude (planet radii)", n, sa, 3);
+    int passes = decay_run(air, 1.08, (DecayOut){600, radii});
+    double worst = 0.0;
+    n = 0;
+    for (int k = 0; k + 1 < passes; k++) {
+        double mean = 0.5 * (radii[k] + radii[k + 1]);
+        double est = 2.0 * PI * air.ballistic * decay_density(air, mean) * mean * mean;
+        double got = radii[k] - radii[k + 1];
+        if (est < 0.002) { /* the small-drag range: well below the scale height per orbit */
+            worst = fmax(worst, fabs(got / est - 1.0));
+        }
+        xs[n] = (float)(mean - 1.0);
+        ya[n] = (float)log10(got);
+        yb[n] = (float)log10(est);
+        n++;
+    }
+    Series sl[] = {{"loss per orbit, integrated", ya, "#1f77b4"},
+                   {"2 pi B rho a^2", yb, "#d62728"}};
+    plot("decay-loss.svg", "Loss per orbit against altitude, start 0.08",
+         "mean altitude of the orbit", "log10 of the loss per orbit", n, sl, 2);
+    double first[2];
+    (void)decay_run(air, 1.1, (DecayOut){2, first});
+    double mean = 0.5 * (first[0] + first[1]);
+    value("decay-first-1.1",
+          "loss between the first two node passes from radius 1.1 (theory 2 pi B rho a^2)",
+          first[0] - first[1], 2.0 * PI * decay_density(air, mean) * mean * mean);
+    value("decay-orbits-1.08", "orbits from radius 1.08 until the ground", passes, 0.0);
+    value("decay-worst-small",
+          "largest relative error of the loss while it is below 0.002 per orbit", worst, 0.0);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1235,6 +1288,7 @@ int main(int argc, char **argv)
     val_runs();
     fig_roche();
     fig_assist();
+    fig_decay();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;

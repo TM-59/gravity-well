@@ -112,3 +112,6 @@ Units: lengths in L, times in T, with the star's GM = 1. The last column is the 
 | `assist-dv-b5` | size of dv, b = 5, v_inf = 1 (theory 2 sin(delta/2)) | 0.392233 | 0.392232 | 7.55e-07 |
 | `assist-rp-b5` | periapsis, b = 5, v_inf = 1 (theory sqrt(26) - 1) | 4.09912 | 4.09902 | 2.43e-05 |
 | `assist-gain` | star-frame speed after a pass behind the planet, b = -3, U = 1 | 1.78888 | 0 | 1.79e+00 |
+| `decay-first-1.1` | loss between the first two node passes from radius 1.1 (theory 2 pi B rho a^2) | 5.14168e-05 | 5.14167e-05 | 2.23e-06 |
+| `decay-orbits-1.08` | orbits from radius 1.08 until the ground | 151 | 0 | 1.51e+02 |
+| `decay-worst-small` | largest relative error of the loss while it is below 0.002 per orbit | 0.000732404 | 0 | 7.32e-04 |
