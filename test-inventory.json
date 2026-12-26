@@ -12,6 +12,7 @@
       "requirements": [
         "REQ-assist",
         "REQ-decay",
+        "REQ-eight",
         "REQ-ice-run",
         "REQ-orbit-physics",
         "REQ-roche",

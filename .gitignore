@@ -15,6 +15,7 @@ test_cr3bp
 test_roche
 test_assist
 test_decay
+test_eight
 test-results/
 .tm-ctest/
 .tm-home/

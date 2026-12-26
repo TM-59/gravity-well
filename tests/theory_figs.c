@@ -4,6 +4,7 @@
  * the program uses; nothing here changes them. */
 #include "../src/assist.h"
 #include "../src/decay.h"
+#include "../src/eight.h"
 #include "../src/flight.h"
 #include "../src/orbit.h"
 #include "../src/roche.h"
@@ -1254,6 +1255,142 @@ static void fig_decay(void)
           "largest relative error of the loss while it is below 0.002 per orbit", worst, 0.0);
 }
 
+/* Distance from the initial state after `span`, in `steps` steps of the figure-eight model. */
+static double eight_return(double span, int steps)
+{
+    EightState start, s;
+    eight_start(&start);
+    s = start;
+    if (eight_advance(&s, span, steps) != 0) {
+        (void)fprintf(stderr, "figure-eight run failed\n");
+        exit(1);
+    }
+    return eight_gap(&s, 0, &start);
+}
+
+static void fig_eight(void)
+{
+    EightState start, s;
+    eight_start(&start);
+    s = start;
+    double width = 0.0, height = 0.0, closest = 10.0, drift = 0.0, third = 0.0;
+    double e0 = eight_energy(&start);
+    int n = 0;
+    for (int k = 0; k <= 240; k++, n++) {
+        xs[n] = (float)s.x[0][0];
+        ya[n] = (float)s.x[0][1];
+        width = fmax(width, fabs(s.x[0][0]));
+        height = fmax(height, fabs(s.x[0][1]));
+        for (int i = 0; i < EIGHT_BODIES; i++) {
+            int j = (i + 1) % EIGHT_BODIES;
+            closest = fmin(closest, hypot(s.x[j][0] - s.x[i][0], s.x[j][1] - s.x[i][1]));
+        }
+        drift = fmax(drift, fabs(eight_energy(&s) - e0));
+        if (k % 20 == 0) {
+            EightState later = s;
+            (void)eight_advance(&later, eight_period() / 3.0, 1333);
+            third = fmax(third, eight_gap(&s, 1, &later));
+        }
+        (void)eight_advance(&s, eight_period() / 240.0, 17);
+    }
+    Series so[] = {{"one body", ya, "#1f77b4"}};
+    plot("eight-orbit.svg", "The figure eight: the path of one of the three bodies", "x", "y", n,
+         so, 1);
+    value("eight-return",
+          "largest difference from the initial state after one period, 4000 steps (limit 1e-6)",
+          eight_return(eight_period(), 4000), 0.0);
+    value("eight-return-3", "the same after three periods",
+          eight_return(3.0 * eight_period(), 12000), 0.0);
+    /* The time of closest return, by golden section around the quoted period. */
+    const double golden = 0.5 * (sqrt(5.0) - 1.0);
+    double lo = eight_period() - 1e-6, hi = eight_period() + 1e-6;
+    double a = hi - golden * (hi - lo), b = lo + golden * (hi - lo);
+    double fa = eight_return(a, 8000), fb = eight_return(b, 8000);
+    while (hi - lo > 1e-11) {
+        if (fa < fb) {
+            hi = b;
+            b = a;
+            fb = fa;
+            a = hi - golden * (hi - lo);
+            fa = eight_return(a, 8000);
+        } else {
+            lo = a;
+            a = b;
+            fa = fb;
+            b = lo + golden * (hi - lo);
+            fb = eight_return(b, 8000);
+        }
+    }
+    (void)fprintf(values,
+                  "| `eight-period` | time of closest return (theory: 6.32591398) | %.9f | "
+                  "%.9f | %.2e |\n",
+                  0.5 * (lo + hi), eight_period(), fabs(0.5 * (lo + hi) / eight_period() - 1.0));
+    value("eight-return-best", "largest difference from the initial state at that time",
+          fmin(fa, fb), 0.0);
+    value("eight-third",
+          "largest difference between the state a third of a period later and the present state "
+          "renumbered, at 13 times (limit 1e-6)",
+          third, 0.0);
+    value("eight-energy", "energy (theory: its initial value -1.287142)", eight_energy(&s), e0);
+    value("eight-energy-drift", "largest energy error in one period, 4080 steps (limit 1e-9)",
+          drift, 0.0);
+    value("eight-angular-momentum", "angular momentum after one period (theory 0)",
+          eight_angular_momentum(&s), 0.0);
+    value("eight-width", "half-width of the eight (no theory: measured)", width, width);
+    value("eight-height", "half-height of the eight (no theory: measured)", height, height);
+    value("eight-closest", "smallest distance between two bodies (no theory: measured)", closest,
+          closest);
+
+    EightState reference = start;
+    (void)eight_advance(&reference, eight_period(), 64000);
+    n = 0;
+    double errors[9];
+    int steps = 125;
+    for (int k = 0; k < 9; k++, n++, steps *= 2) {
+        s = start;
+        (void)eight_advance(&s, eight_period(), steps);
+        errors[k] = eight_gap(&s, 0, &reference);
+        xs[n] = (float)log10((double)steps);
+        ya[n] = (float)log10(eight_gap(&s, 0, &start));
+        yb[n] = (float)log10(fmax(errors[k], 1e-16));
+    }
+    Series sc[] = {{"from the start", ya, "#1f77b4"}, {"from 64000 steps", yb, "#ff7f0e"}};
+    plot("eight-closure.svg", "State after one period against the number of steps",
+         "log10 steps per period", "log10 largest difference", n, sc, 2);
+    value("eight-order", "error at 500 steps / error at 1000 steps (theory 2^4)",
+          errors[2] / errors[3], 16.0);
+
+    const double nudges[2] = {1e-4, 1e-3};
+    float *ys[2] = {ya, yb};
+    double first = 0.0, last = 0.0;
+    for (int m = 0; m < 2; m++) {
+        EightState exact = start, nudged = start;
+        nudged.v[2][0] *= 1.0 + nudges[m];
+        nudged.v[2][1] *= 1.0 + nudges[m];
+        n = 0;
+        for (int period = 1; period <= 20; period++, n++) {
+            (void)eight_advance(&exact, eight_period(), 4000);
+            (void)eight_advance(&nudged, eight_period(), 4000);
+            double gap = eight_gap(&exact, 0, &nudged);
+            xs[n] = (float)period;
+            ys[m][n] = (float)(gap / nudges[m]);
+            if (m == 0 && period == 1) {
+                first = gap;
+            }
+            if (m == 0) {
+                last = gap;
+            }
+        }
+    }
+    Series sn[] = {{"nudge 1e-4", ya, "#1f77b4"}, {"nudge 1e-3", yb, "#ff7f0e"}};
+    plot("eight-nudge.svg", "A nudged eight drifts from the exact one in proportion to time",
+         "periods", "distance from the eight / nudge", n, sn, 2);
+    value("eight-nudge-growth",
+          "distance from the eight after 20 periods / after 1, nudge 1e-4 (theory: 20 if it grows "
+          "in proportion to time; limit 30)",
+          last / first, 20.0);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1289,6 +1426,7 @@ int main(int argc, char **argv)
     fig_roche();
     fig_assist();
     fig_decay();
+    fig_eight();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;
