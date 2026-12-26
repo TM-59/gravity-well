@@ -1,43 +1,47 @@
 # Gravity Well
 
-C11 + libm の軌道力学シミュレーター。既存の端末表示・GIF・CSV/SVG と、
-同じ C の計算を Emscripten で実行するブラウザー観測画面を持つ。
+An orbital mechanics simulator in C11 + libm. It has the existing terminal display, GIF and CSV/SVG, and
+a browser observation screen that runs the same C computation with Emscripten.
 
-- 物理の正典は `src/orbit.c`。星 GM=1、月は半径3の円軌道、テスト質量の船。
-- 手動航行は星+月、Hohmann デモと The Ice Run は星だけ(月は位置の参考)。モードの違いを画面と README に明記する。
-- The Ice Run(物語の航行)は `src/voyage.c`。物語の場面は区間の始まり・終わりで開き、燃料・目標輪・表示の揺れ・救援の扱いだけを変える。
-  台詞は `web/app.js`。ビート表は `docs/narrative/beats.json`、bench の出力(play-order・ablation・tension)は `make story` が書く(手で書かない)。
-  `make test` は bench の行をバイト一致で照合する。ローカルは Docker を使わず、互換コンパイラで生成して全行を照合する。既存 CI の処理系は Debian 13。
-- M2 の回転座標系は `src/cr3bp.c` の独立した重心モデル。距離=主星間隔1・全GM=1・角速度1、既定の質量比 mu=1/101(観測画面は `lab_set_mu` で 0.001〜0.5)、軟化なし。
-  コリオリ項は速度依存なので RK4(dt=0.0025)を使う。旧 `src/orbit.c` の固定星モデルを置換しない。
-  `src/lagrange.c` の端末 `--lagrange <dir>` と `web/lagrange.html`(WASM)が同じC計算を使い、`make lagrange-plots` がCSV/SVGを再生成する。
-  線形安定性(`cr3bp_modes`・Routh の限界)と慣性系への変換(`cr3bp_to_inertial`)も C。画面の慣性系表示は描画の回転だけを JS で行い、船の位置は C の値。
-  近接/保存誤差1e-6超のステップは受理せず停止。比較用ゼロ速度曲線のCと実軌道のCを画面で区別する。
-- 単位は無次元の L/T。原画を測定図と混同しない。向きと速度ベクトルは別々に表示する。
-- JavaScript は描画・入力のみ。積分・物理量・実演のインパルスは C で計算する。
-- 保存機能・サーバー API は無い。第三者画像・音声・フォントは持ち込まない。
-- 検証: `make test` / `make bench` / `make story-check` / `make plots` / `make web` / `make smoke`。
-  Web は Emscripten、撮影は Playwright を使用。Python は 3.14。`make -j` は最大4。
-- 理論の手引きは `docs/theory/`。`make theory-figs` が図と実測値の表を `tests/theory_figs.c` と `./gravity-well --lagrange`(第5頁)から再生成し、`make theory-check` が
-  対応表(文 → 頁 → 図 → 関数 → テスト)の欠け・リンク切れ・消えた関数名・未掲載の公開関数で落ちる。法則・規則を足したら同じ PR で頁と図と表を足す。
-  README の「34 statements」は表の行数と合わせる。
-- CI は PR の軽量単体テストだけ(`docker build .` の中の `make test` と `make plots`)。ブラウザー撮影・Web ビルドはローカルで行う。
-- ゲーム本体に乱数は無い。bench の自動操縦の種は `tests/voyage_policy.h` の subSeed(splitmix64)で作る。
-- 実画面は `docs/images/`。原画は `assets/art/`、採否・生成指示は `docs/art-direction.md`。
-- 公開リポジトリ。コミット・PR に生成 AI の署名を入れない。
-- 整形・lint・型検査は `make fmt` / `make check-style`(clang-format・clang-tidy・-Werror、Ruff・mypy strict、Biome・tsc --checkJs。版は uv.lock と package-lock.json)。抑制コメント・除外は置かない。C ライブラリのヘッダーが既定の場所に無い端末は `TIDY_EXTRA="-isystem <dir>"`。
-  Biome の対象外は書いていない生成物だけ: `docs/narrative/{play-order,ablation,tension}.json`(`make story`)と `docs/theory/figures/values.md`(`make theory-figs`)。Ruff で外すのは両立しない規則の片方だけ(pyproject.toml に相手と理由)。
-- 物語の再生操作(#27): 時間で流れる物語の場面は 0(場面は選択を押すまで止まり、帯・実演・時計は本編の時間)。時間で流れる場面を足す PR で、スキップ・2 倍早送り・0.5 倍遅送り・一時停止・再開を同時に入れる。
+- The physics source of truth is `src/orbit.c`. Star GM=1, a moon on a circular orbit of radius 3, and the ship as a test mass.
+- Manual flight uses the star + the moon; the Hohmann demo and The Ice Run use the star only (the moon is a reference for position). State the difference between modes on screen and in the README.
+- The Ice Run (the story flight) is `src/voyage.c`. Story scenes open at the start and end of each hop and only change the fuel, the target ring, the display wobble and how rescues work.
+  The lines are in `web/app.js`. The beat table is `docs/narrative/beats.json`; the bench output (play-order, ablation, tension) is written by `make story` (never by hand).
+  `make test` compares the bench rows byte for byte. Locally, without Docker, generate with a compatible compiler and compare every row. The existing CI toolchain is Debian 13.
+- The M2 rotating frame is an independent barycentric model in `src/cr3bp.c`. Distance = primary separation 1, total GM = 1, angular velocity 1, default mass ratio mu=1/101 (0.001 to 0.5 on the observation screen through `lab_set_mu`), no softening.
+  The Coriolis term depends on velocity, so it uses RK4 (dt=0.0025). It does not replace the fixed-star model of the existing `src/orbit.c`.
+  The terminal `--lagrange <dir>` in `src/lagrange.c` and `web/lagrange.html` (WASM) use the same C computation, and `make lagrange-plots` regenerates the CSV/SVG.
+  The linear stability (`cr3bp_modes`, Routh's limit) and the transformation to the inertial frame (`cr3bp_to_inertial`) are in C too. For the inertial view on screen, JS only rotates the drawing; the ship's position is the C value.
+  Steps with a close approach or a conservation error above 1e-6 are not accepted and it stops. The screen distinguishes the C of the comparison zero-velocity curve from the C of the real orbit.
+- Units are the dimensionless L/T. Do not confuse the artwork with the measurement charts. Heading and velocity vector are shown separately.
+- JavaScript only draws and reads input. Integration, physical quantities and the demo impulses are computed in C.
+- There is no saving and no server API. No third-party images, audio or fonts.
+- Verify: `make test` / `make bench` / `make story-check` / `make plots` / `make web` / `make smoke`.
+  The web build uses Emscripten and the captures use Playwright. Python is 3.14. `make -j` is at most 4.
+- The theory handbook is `docs/theory/`. `make theory-figs` regenerates the figures and the table of measured values from `tests/theory_figs.c` and `./gravity-well --lagrange` (page 5), and `make theory-check`
+  fails on gaps in the coverage table (statement → page → figure → function → test), broken links, vanished function names and public functions not listed. When adding a law or rule, add its page, figure and table row in the same PR.
+  Keep the "34 statements" in the README equal to the number of rows in the table.
+- CI runs only light PR unit tests (`make test` and `make plots` inside `docker build .`). Browser captures and the web build are done locally.
+- The game itself has no randomness. The seeds of the bench autopilot are made by subSeed (splitmix64) in `tests/voyage_policy.h`.
+- Real screenshots are in `docs/images/`. The artwork is in `assets/art/`, and the decisions and prompts in `docs/art-direction.md`.
+- Public repository. Commits and PRs carry no generative-AI signature.
+- Format, lint and type-check with `make fmt` / `make check-style` (clang-format, clang-tidy, -Werror, Ruff, mypy strict, Biome, tsc --checkJs; versions in uv.lock and package-lock.json). No suppression comments or exclusions. On machines where the C library headers are not in the default place, use `TIDY_EXTRA="-isystem <dir>"`.
+  Biome skips only generated files nobody writes by hand: `docs/narrative/{play-order,ablation,tension}.json` (`make story`) and `docs/theory/figures/values.md` (`make theory-figs`). Ruff turns off only one rule of each mutually incompatible pair (pyproject.toml names the other rule and the reason).
+- Story playback controls (#27): there are 0 time-driven story scenes (a scene waits until a choice is pressed; the bar, the demo and the clock run on game time). A PR that adds a time-driven scene must add skip, 2x fast-forward, 0.5x slow motion, pause and resume at the same time.
 
-## BGM(2026-11-27、Issue #34)
+## BGM (2026-11-27, issue #34)
 
-- ブラウザー版の観測画面だけに BGM。`web/bgm.js` の `cue()` が画面から曲を選ぶ: 入口・手動航行・Hohmann の実演 = orbit(基調のバラード)、The Ice Run の区間 = voyage(戦闘の役、pulse、一時停止 0.4 倍)、場面 = story(0.7 倍、重い場面 0.4 倍)、Lamp Quay = quay。全部器楽。端末版・GIF・CSV/SVG・`lagrange.html` は無音。
-- 曲は ACE-Step 1.5(MIT)の独自生成。`docs/bgm/plan.json` から作り、`scripts/bgm_bake.py` の門を緩めずに通した物だけ(`docs/bgm.md`)。第三者の音声は使わない。最初の操作の前は読まない。
-- 消音は ♪(44px)と N(M は Ice Run の match)。出口(master)でも切る。`node scripts/bgm-smoke.cjs`(ローカル専用)が確かめる。
+- Only the browser observation screen has BGM. `cue()` in `web/bgm.js` picks the track from the screen: entrance, manual flight and the Hohmann demo = orbit (the base ballad); The Ice Run hops = voyage (the battle role, pulse, 0.4x while paused); scenes = story (0.7x, 0.4x in heavy scenes); Lamp Quay = quay. All instrumental. The terminal version, GIF, CSV/SVG and `lagrange.html` are silent.
+- The tracks are original generations with ACE-Step 1.5 (MIT), made from `docs/bgm/plan.json`, and only those that passed the gate in `scripts/bgm_bake.py` without loosening it (`docs/bgm.md`). No third-party audio. Nothing is loaded before the first interaction.
+- Mute with ♪ (44px) or N (M is Ice Run's match). It is also cut at the output (master). `node scripts/bgm-smoke.cjs` (local only) checks it.
 
-## M4 の独自原画の例外
+## Exception for the original M4 artwork
 
-Codex built-in image_gen が生成したオリジナルの宇宙船原画2枚を許可する。
-既存作品の名称・意匠、第三者画像の持込みは許可しない。
-ヘッダーの装飾画と地図上の船のスプライトへ実描画し、科学図の軌道・目盛りは計算から描く。
-初期ダウンロードは原画を含め10,000,000 B以下。
+Two original spacecraft images generated by Codex built-in image_gen are allowed.
+Names or designs from existing works and third-party images are not allowed.
+They are drawn as the header's decorative art and the ship sprite on the map; the orbits and scales of the scientific charts are drawn from the computation.
+The initial download, artwork included, is 10,000,000 B or less.
+
+## Branches
+
+- Work branch → pull request into `dev` (development and checks) → production only through a pull request from `dev` into `main` (merge commit). `main` is protected: pull request required, no force push, no deletion. Do not push to `main` directly.

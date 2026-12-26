@@ -1,63 +1,63 @@
-# 設計
+# Design
 
-今のコードから起こした構成。JavaScript は描画と入力だけで、積分・物理量・物語の数値は C が持つ。
+The structure as derived from the current code. JavaScript only draws and reads input; C holds the integration, the physical quantities and the story numbers.
 
-## ファイルと責務
+## Files and responsibilities
 
-| ファイル | 責務 |
+| File | Responsibility |
 |---|---|
-| `src/orbit.c` / `orbit.h` | 物理の正典。星 GM=1、半径3の円軌道の月、テスト質量の船の積分 |
-| `src/cr3bp.c` / `cr3bp.h` | 別モードの重心回転系。両主星/コリオリ/遠心項・RK4・L1〜L5・ヤコビ定数・ゼロ速度曲線の正典 |
-| `src/lagrange.c` / `lagrange.h` | 同じモデルの実演制御・保存誤差の停止・端末CSV/SVGとWASM用API |
-| `web/lagrange.html`・`lagrange.css`・`lagrange.js` | 回転系観測画面。Cの座標・曲線を描画し、比較Cと軌道Cを分けて表示 |
-| `src/flight.c` / `flight.h` | ブラウザーの手動航行(mode 0、星+月)と Hohmann 実演(mode 1、星のみ) |
-| `src/voyage.c` / `voyage.h` | The Ice Run。5区間の遷移、場面の発火、燃料・目標輪・表示の揺れ・救援の扱い |
-| `src/voyage_web.c` | WASM の窓口 `vw_reset` / `vw_tick` / `vw_answer` / `vw_value`(物語の効果は `VE_ALL` で全部有効) |
-| `src/main.c`・`render.c`・`svg.c`・`gif.c` | 端末表示、CSV/SVG、GIF 出力 |
-| `web/index.html`・`style.css`・`app.js` | 観測画面の配置、台詞(`SCENES`)、描画と入力 |
-| `tests/` | 単体テスト、物語の bench(`story_bench.c`)、人に近い自動操縦(`voyage_policy.h`) |
-| `scripts/smoke.cjs` | 実 WASM をキー・クリック・タッチで動かす検査と実画面の撮影 |
-| `tests/test_cr3bp.c`・`scripts/lagrange-smoke.cjs` | 独立根/保存則/次数/曲線/API境界、native/WASM一致と実PC/タッチ縦横 |
+| `src/orbit.c` / `orbit.h` | the physics source of truth. Integration of star GM=1, a moon on a circular orbit of radius 3, and the ship as a test mass |
+| `src/cr3bp.c` / `cr3bp.h` | the separate barycentric rotating-frame mode. Source of truth for both primaries, the Coriolis and centrifugal terms, RK4, L1 to L5, the Jacobi constant and the zero-velocity curves |
+| `src/lagrange.c` / `lagrange.h` | demo control of the same model, the stop on conservation error, the terminal CSV/SVG and the WASM API |
+| `web/lagrange.html`, `lagrange.css`, `lagrange.js` | the rotating-frame observation screen. Draws the C coordinates and curves and shows the comparison C and the orbit C separately |
+| `src/flight.c` / `flight.h` | the browser's manual flight (mode 0, star + moon) and the Hohmann demo (mode 1, star only) |
+| `src/voyage.c` / `voyage.h` | The Ice Run. The transfers of the 5 hops, scene triggers, and how fuel, the target ring, display wobble and rescue work |
+| `src/voyage_web.c` | the WASM interface `vw_reset` / `vw_tick` / `vw_answer` / `vw_value` (all story effects enabled with `VE_ALL`) |
+| `src/main.c`, `render.c`, `svg.c`, `gif.c` | terminal display, CSV/SVG, GIF output |
+| `web/index.html`, `style.css`, `app.js` | the observation screen layout, the lines (`SCENES`), drawing and input |
+| `tests/` | unit tests, the story bench (`story_bench.c`), a human-like autopilot (`voyage_policy.h`) |
+| `scripts/smoke.cjs` | checks that drive the real WASM with keys, clicks and touch, and real screen captures |
+| `tests/test_cr3bp.c`, `scripts/lagrange-smoke.cjs` | independent roots, conservation, order, curves and API boundaries; the native/WASM match and real PC/touch in portrait and landscape |
 
-## 画面の状態
+## Screen states
 
-- 観測画面の上の案内(`#welcome`)は読み込み直後だけ出る。いずれかの航行を選ぶか Resume で消える。
-- モード: `reset(0)` 手動航行、`reset(1)` Hohmann 実演、`reset(2)` The Ice Run(`body[data-mode]` が `flight` / `voyage`)。
-- The Ice Run の場面は C の `VS_DOCK`〜`VS_QUAY`(0〜6)。場面が開くと飛行は止まり、`#scene` に台詞と選択肢を出す。
-  重い場面(flare・ilse・silence)は暗い面で、区間完了の帯を出さない。選択肢は場面の下端に固定する。
-- 帯(`#banner`)は C の `VB_CLEAR`・`VB_TOW`・`VB_MISS`。場面が出ている間は隠す。
+- The prompt above the observation screen (`#welcome`) appears only right after loading. It disappears when any flight is chosen or on Resume.
+- Modes: `reset(0)` manual flight, `reset(1)` the Hohmann demo, `reset(2)` The Ice Run (`body[data-mode]` is `flight` / `voyage`).
+- The Ice Run's scenes are C's `VS_DOCK` to `VS_QUAY` (0 to 6). When a scene opens, the flight stops and `#scene` shows the lines and choices.
+  Heavy scenes (flare, ilse, silence) are dark panels without the hop-complete banner. The choices are fixed to the bottom of the scene.
+- The banner (`#banner`) is C's `VB_CLEAR`, `VB_TOW` or `VB_MISS`. It is hidden while a scene is showing.
 
-## データ
+## Data
 
-保存形式は無い(localStorage も使わない)。画面の値は C の `enum VoyageValue` / `enum FlightValue` の順に読む。
+There is no save format (localStorage is not used either). The screen reads values in the order of C's `enum VoyageValue` / `enum FlightValue`.
 
-## 入力
+## Input
 
-| 操作 | キー | タッチ・マウス |
+| Action | Keys | Touch and mouse |
 |---|---|---|
-| 手動航行 回転・噴射 | A・D・W(矢印キーも可) | A・W THRUST・D のボタンを押し続ける |
-| Ice Run Raise / Lower / Match | W・S・M か Space | RAISE・LOWER・MATCH のボタンを押し続ける |
-| 一時停止 | P | Pause / Resume |
-| 場面の選択 | ― | 選択肢のボタン |
+| Manual flight turn and burn | A, D, W (arrow keys work too) | hold the A, W THRUST and D buttons |
+| Ice Run Raise / Lower / Match | W, S, M or Space | hold the RAISE, LOWER and MATCH buttons |
+| Pause | P | Pause / Resume |
+| Scene choice | ― | the choice buttons |
 
-指を離す・タッチが取り消される・窓がフォーカスを失うと、押している操作はすべて解除される。
+Lifting the finger, a cancelled touch or the window losing focus releases every held control.
 
-## 配置
+## Layout
 
-- 960 px 以上: 装飾画、観測画面と右のデータ欄、下に操作。
-- 縦持ち(幅 720 px 以下): 見出し、観測画面(画面の高さの 60%)、操作、データ、装飾画の順。
-- 横持ち(高さ 520 px 以下): 観測画面を左に画面の高さいっぱい、操作とデータを右の 260 px に。
-  航行を選ぶと観測画面の上端まで自動でスクロールする。
-- 文字は 14 CSS px 以上、押せる物は 44×44 CSS px 以上(canvas の目盛り・ラベルも 14 px)。
+- 960 px and wider: decorative art, the observation screen with the data column on the right, controls below.
+- Portrait (width 720 px or less): heading, observation screen (60% of the screen height), controls, data, decorative art, in that order.
+- Landscape (height 520 px or less): the observation screen on the left at the full screen height, controls and data in 260 px on the right.
+  Choosing a flight scrolls automatically to the top of the observation screen.
+- Text is 14 CSS px or more, and everything pressable is 44×44 CSS px or more (the canvas scales and labels are 14 px too).
 
-## test hook
+## Test hooks
 
-- `window.orbitView.snapshot`: smoke 用の読み取り専用の状態。
-- `window.__tmGate`(遊べる門): `logical` は canvas の CSS 寸法、`scene()`(`title`・`scene:<id>`・`play`・`paused`・`done`)、
-  `goal()`(The Ice Run の最初の会話を閉じて出港した)、`objective()`、`hint()`(次に押す場所: 案内のボタン・場面の最初の選択肢・Resume)。
-  `texts`・`targets` は空(DOM と canvas の文字は門が直接測る)、`player()` は null(上下左右へ動かす操作が無い)。
+- `window.orbitView.snapshot`: read-only state for smoke.
+- `window.__tmGate` (playability gate): `logical` is the canvas's CSS size, `scene()` (`title`, `scene:<id>`, `play`, `paused`, `done`),
+  `goal()` (closed the first conversation of The Ice Run and left port), `objective()`, `hint()` (where to press next: the prompt's button, the first choice of a scene, Resume).
+  `texts` and `targets` are empty (the gate measures DOM and canvas text directly), and `player()` is null (there is no up/down/left/right movement control).
 
-## 既知の限界
+## Known limits
 
-- 船・月・星のラベルは位置が近いと重なる。
-- 実スマートフォン(Safari)・実 GPU・人間の初見試遊は未検証。
+- The ship, moon and star labels overlap when their positions are close.
+- Real smartphones (Safari), real GPUs and a person's first play are unverified.
