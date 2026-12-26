@@ -13,7 +13,7 @@ NODE    ?= node
 .PHONY: all test bench story story-check web play smoke plots clean theory-figs theory-check lagrange-plots
 all: gravity-well
 
-gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/main.c
+gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/main.c
 	$(CC) $(CFLAGS) $(POSIX) -o $@ $^ $(LDLIBS)
 
 test_orbit: $(SRC) tests/test_orbit.c
