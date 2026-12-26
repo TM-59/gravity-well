@@ -81,3 +81,7 @@ Covered by: `test_roche`.
 ### REQ-assist
 Gravity assist (`src/assist.c`): the integrated flyby's turn angle, |Δv| and periapsis within 1 % of the hyperbola's for three impact parameters and three speeds, and the star-frame speed change within 1 % of 2 U·Δv on both sides.
 Covered by: `test_assist`.
+
+### REQ-decay
+Orbital decay (`src/decay.c`): each of the first 10 orbits from radii 1.05, 1.08 and 1.1 loses within 2 % of 2πBρa² at its mean radius, and without air the orbit keeps its radius within 1e-9.
+Covered by: `test_decay`.
