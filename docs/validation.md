@@ -1,60 +1,60 @@
-# 検証記録
+# Validation record
 
-## M5 The Ice Run(2026-11-02 JST、`m5/ice-run`)
+## M5 The Ice Run (2026-11-02 JST, `m5/ice-run`)
 
-| コマンド | 実測と判定 |
+| Command | Measured and verdict |
 |---|---|
-| `make test`(Dockerfile の Debian 13、gcc 14.2) | 既存の軌道・GIF・航行は変更前と同値(Δv₁=0.154706・最終半径2.000127)。追加の `test_voyage` は場面順 12 seed・`[mech]` 6 件・`[quiet]` 2 件・選択 2 件の符号検定。`story_bench --check` は bench の 8 行を再実行してファイルと一字一句一致、全 396 通しの種の重複 0 |
-| `make story-check` | 3 ファイルを作り直してバイト一致 |
-| `make plots` | `docs/run.csv`・SVG 3 枚・`demo.gif` の差分 0(物理と従来出力は不変) |
-| `docker build .`(CI と同じ) | `make test` と `make plots` が成功 |
-| `make web` | WASM 17,055 B、7 ファイル合計 349,448 B |
-| `make smoke` | 36 項目成功、page/console error 0、外部通信 0。The Ice Run を実キーで2回(遠い灯台・戻る / 近い灯台・向かう)航行し、7 場面の順・両方の結末・重い3場面(flare・ilse・silence)で帯なしを確認。390px で場面の選択肢 44px 以上 |
+| `make test` (Debian 13 from the Dockerfile, gcc 14.2) | the existing orbit, GIF and flight are equal to before the change (Δv₁=0.154706, final radius 2.000127). The added `test_voyage` covers the scene order over 12 seeds, 6 `[mech]`, 2 `[quiet]` and sign tests for the 2 choices. `story_bench --check` re-runs the 8 bench rows and matches the files character for character, with 0 duplicate seeds over all 396 runs |
+| `make story-check` | rebuilds the 3 files with a byte-for-byte match |
+| `make plots` | 0 differences in `docs/run.csv`, the 3 SVGs and `demo.gif` (the physics and existing outputs are unchanged) |
+| `docker build .` (same as CI) | `make test` and `make plots` succeed |
+| `make web` | WASM 17,055 B, 349,448 B in total over 7 files |
+| `make smoke` | 36 items pass, 0 page/console errors, 0 external requests. Flew The Ice Run twice with real keys (far lighthouse, go back / near lighthouse, head on) and confirmed the order of the 7 scenes, both endings and no banner on the 3 heavy scenes (flare, ilse, silence). Scene choices are 44px or more at 390px |
 
-物語の点(`narrative-score.py`)は推定 0 → ビート表と bench の 3 ファイルで最悪 seed 93・中央値 93(目標 25)。
-感情値は作者の自己採点で、別の担当の見直しは未。
-人の初見試遊・実スマートフォン・実 GPU は未検証。
+The story score (`narrative-score.py`) went from an estimated 0 → worst seed 93 and median 93 with the beat table and the 3 bench files (target 25).
+The emotion values are the author's own scores, not yet reviewed by someone else.
+A person's first play, real smartphones and real GPUs are unverified.
 
-# M4 検証記録
+# M4 validation record
 
-検証日: 2026-10-25 JST。対象: `m4/orbital-observatory`。
+Date: 2026-10-25 JST. Target: `m4/orbital-observatory`.
 
-## 自動検査
+## Automatic checks
 
-| コマンド | 実測と判定 |
+| Command | Measured and verdict |
 |---|---|
-| `make test` | 既存の軌道7群・GIF4群・追加の航行2群が全て成功。航行は100フレーム×位置/速度4成分を既存積分と誤差1e-12未満で照合。最適化でも assert を無効化しない |
-| `make bench` | Δv₁=0.154706、第2噴射時の半径2.000062、最終半径2.000127、円軌道中の半径の幅0.000167、451フレーム。解析値との差と半径の幅を閾値で強制。生出力は `bench.txt` |
-| `make plots` | 従来の CSV/SVG と GIF を再生成。追跡ファイルの差分0。CSV は Δv₁=0.1547・最終半径2.0000、月の重力ありの従来 GIF は2.0061 |
-| `make web` | Emscripten 6.0.12、WASM 11,260 B。7ファイル合計319,530 B、10,000,000 Bゲート成功 |
-| `make smoke` | Playwright 1.63.0 + Chromium。22項目成功、page/console error 0、外部通信0。機械記録は `validation.json` |
+| `make test` | the existing 7 orbit groups, 4 GIF groups and the 2 added flight groups all pass. Flight compares 100 frames × 4 components of position/velocity with the existing integration to an error under 1e-12. Optimisation does not disable assert |
+| `make bench` | Δv₁=0.154706, radius at the second burn 2.000062, final radius 2.000127, radius spread on the circular orbit 0.000167, 451 frames. The difference from the analytic values and the radius spread are enforced by thresholds. The raw output is `bench.txt` |
+| `make plots` | regenerates the existing CSV/SVG and GIF. 0 differences in tracked files. The CSV has Δv₁=0.1547 and final radius 2.0000; the existing GIF with the moon's gravity has 2.0061 |
+| `make web` | Emscripten 6.0.12, WASM 11,260 B. 319,530 B in total over 7 files; the 10,000,000 B gate passes |
+| `make smoke` | Playwright 1.63.0 + Chromium. 22 items pass, 0 page/console errors, 0 external requests. The machine record is `validation.json` |
 
-手元にホスト用 C ヘッダーが無かったため、公式配布を SHA-256 で照合した
-Zig 0.17.0 の C コンパイラー（musl ターゲット）で検査した。
-システムの設定は変更していない。CI は Ubuntu の C コンパイラーで `make test` を実行する。
+There were no host C headers locally, so the checks ran with the C compiler of
+Zig 0.17.0 (musl target), an official release verified by SHA-256.
+The system settings were not changed. CI runs `make test` with Ubuntu's C compiler.
 
-## 操作と描画
+## Controls and drawing
 
-ブラウザー検査は実際の WASM を読み込み、実キー/Pointer Events とブラウザーの時計で進める。
-テスト用に物理状態を書き換える経路は無い。観測用の `orbitView.snapshot` は読み取り専用。
+The browser checks load the real WASM and advance with real keys/Pointer Events and the browser clock.
+There is no path that rewrites the physical state for testing. The observation `orbitView.snapshot` is read only.
 
-- 初期一時停止 → 手動起動 → 旋回後の船首と速度方向が異なる → 1.2秒噴射で Δv=0.024 → キーを離す → P で時間停止。
-- 実演ボタン → 第1噴射 → 惰性で楕円を進む → 第2噴射 → 最終半径2.000127・合計Δv=0.284466・18.008 Tで停止 → Resetで時刻とΔvを0へ。
-- 390×844の viewport → タッチから発生した Pointer Events で噴射 → touchCancel 後に噴射が止まる。
-  水平はみ出し0、操作ボタンは44px以上。背景を隠す/フォーカスを失うと一時停止し、保持中の入力を解除する。
-- 原画2枚を読み込めない条件でも C の時間が進み、観測を続けられる。
+- Initially paused → manual start → after turning, the heading and the velocity direction differ → a 1.2 s burn gives Δv=0.024 → release the key → P stops time.
+- Demo button → first burn → coast along the ellipse → second burn → final radius 2.000127, total Δv=0.284466, stops at 18.008 T → Reset returns time and Δv to 0.
+- 390×844 viewport → burn with Pointer Events from touch → the burn stops after touchCancel.
+  0 horizontal overflow, control buttons 44px or more. Hiding the page or losing focus pauses and releases held input.
+- Even when the 2 images cannot be loaded, the C time advances and observation continues.
 
-実画面で星・月・船・3本の参考円・航跡・速度矢印・単位・停止/噴射状態を目視確認した。
-船は生成した透明スプライトで、旋回時にも縦横比を保つ。ヘッダーの装飾画に測定値は焼き込んでいない。
-元の `src/orbit.c` は変更0。保存・乱数を新設していない。
+The star, moon, ship, the 3 reference circles, the trail, the velocity arrow, units and the stop/burn state were checked visually on real screens.
+The ship is the generated transparent sprite and keeps its aspect ratio when turning. No measurements are baked into the header art.
+The original `src/orbit.c` has 0 changes. No saving or randomness was added.
 
-## 実画面
+## Real screens
 
-`make smoke` が同じ実行物から JPEG で撮影する。変更前だけは旧 C レンダラー出力の GIF から保存した PNG。
-`images/observatory.jpg`、`manual-flight.jpg`、`transfer.jpg`、`circularized.jpg` は1440px幅、
-`images/mobile.jpg` は390px幅。全て全ページを撮影し、生成画像やモックを画面写真として使っていない。
+`make smoke` captures JPEGs from the same build. Only the before image is a PNG saved from the GIF of the old C renderer.
+`images/observatory.jpg`, `manual-flight.jpg`, `transfer.jpg` and `circularized.jpg` are 1440px wide,
+`images/mobile.jpg` 390px wide. All are full-page captures; no generated image or mock-up is used as a screenshot.
 
-## 未検証
+## Unverified
 
-人間の初見試遊、実スマートフォンのタッチ、Firefox/Safari、長時間の手動航行、実 GPU の性能、公開配信。
-アートの材料点は品質や面白さの証明ではない。人物・敵の追加は行っていない。
+A person's first play, touch on a real smartphone, Firefox/Safari, long manual flights, real GPU performance, public release.
+The art material score is not proof of quality or fun. No characters or enemies were added.
