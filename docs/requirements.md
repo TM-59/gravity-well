@@ -73,3 +73,7 @@ Covered by: `test_voyage`, `story_bench --check`.
 ### REQ-rotating-frame
 Restricted three-body problem: L1 to L3 within 1e−6 of independent roots, L4/L5 an equilateral triangle, and the error of the Jacobi constant 1e−6 or less over 3 orbits of 60 T each.
 Covered by: `test_cr3bp`.
+
+### REQ-roche
+Rubble moon (`src/roche.c`): the break-up distance is within 2 % of the Roche estimate r (3M/m)^(1/3) for M/m = 1e6, 1e7, 1e8, scales as the cube root of M/m, starts at the near side, and a slowly lowered moon sheds its first boulder within 2 % of the limit.
+Covered by: `test_roche`.
