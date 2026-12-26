@@ -16,6 +16,7 @@ a browser observation screen that runs the same C computation with Emscripten.
 - The Roche limit of a rubble moon is the separate `src/roche.c` (handbook page 6): exact rotating-frame forces on boulders resting on the moon, bisection for the break-up distance, RK4 for shed boulders. Only `./gravity-well --roche` and the handbook use it.
 - The gravity assist is the separate `src/assist.c` (handbook page 7): a hyperbolic flyby integrated with RK4 in the planet's frame, measured for the turn, Δv and the star-frame speeds. Only `./gravity-well --assist` and the handbook use it.
 - Orbital decay is the separate `src/decay.c` (handbook page 8): a two-body orbit with an exponential atmosphere integrated by RK4 and measured at the ascending node. Only `./gravity-well --decay` and the handbook use it.
+- The figure-eight choreography is the separate `src/eight.c` (handbook page 9): three equal masses from Simó's initial condition, integrated with Yoshida's fourth-order composition of velocity Verlet, no softening. Only `./gravity-well --eight` and the handbook use it.
 - Units are the dimensionless L/T. Do not confuse the artwork with the measurement charts. Heading and velocity vector are shown separately.
 - JavaScript only draws and reads input. Integration, physical quantities and the demo impulses are computed in C.
 - There is no saving and no server API. No third-party images, audio or fonts.
