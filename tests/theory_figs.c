@@ -3,6 +3,7 @@
  * same integrator (src/orbit.c), flight controller (src/flight.c) and story layer (src/voyage.c)
  * the program uses; nothing here changes them. */
 #include "../src/assist.h"
+#include "../src/belt.h"
 #include "../src/decay.h"
 #include "../src/eight.h"
 #include "../src/flight.h"
@@ -1391,6 +1392,114 @@ static void fig_eight(void)
           last / first, 20.0);
 }
 
+/* The largest eccentricity an asteroid reaches, 0.5 for one that is lost (for the plots). */
+static double belt_stir(const BeltSpec *spec, double a, int index)
+{
+    BeltFate fate = {0.0, 0.0, 0.0, 1};
+    if (belt_run(spec, (BeltStart){a, 2.4 * index}, &fate) != 0) {
+        (void)fprintf(stderr, "belt run failed\n");
+        exit(1);
+    }
+    return fate.lost ? 0.5 : fmin(fate.e_max, 0.5);
+}
+
+/* The asteroids between two radii that were excited past 0.1: their middle and the place of the
+ * strongest. */
+typedef struct {
+    double centre;
+    double peak;
+    double height;
+    int count;
+} BeltBand;
+
+/* A row of asteroids: where each started and how far it was stirred. */
+typedef struct {
+    const float *radius;
+    const float *stir;
+    int count;
+} BeltRow;
+
+static BeltBand belt_band(BeltRow row, const double range[2])
+{
+    BeltBand band = {0.0, 0.0, 0.0, 0};
+    for (int i = 0; i < row.count; i++) {
+        if (row.radius[i] < range[0] || row.radius[i] > range[1]) {
+            continue;
+        }
+        if (row.stir[i] > 0.1) {
+            band.centre += row.radius[i];
+            band.count++;
+        }
+        if (row.stir[i] > band.height) {
+            band.height = row.stir[i];
+            band.peak = row.radius[i];
+        }
+    }
+    band.centre = band.count ? band.centre / band.count : 0.0;
+    return band;
+}
+
+static void fig_belt(void)
+{
+    const BeltSpec jupiter = {1e-3, 500, 400};
+    const double near21[2] = {0.59, 0.67}, near32[2] = {0.72, 0.80};
+    int n = 0;
+    double edge = 0.0;
+    for (int i = 0; i <= 250; i++, n++) {
+        double a = 0.35 + 0.002 * i;
+        xs[n] = (float)a;
+        ya[n] = (float)belt_stir(&jupiter, a, i);
+        if (edge == 0.0 && ya[n] >= 0.5f) {
+            edge = a;
+        }
+    }
+    Series se[] = {{"mass 0.001", ya, "#1f77b4"}};
+    plot("belt-eccentricity.svg",
+         "Largest eccentricity in 500 planet periods (0.5: the asteroid was lost)",
+         "starting radius / planet's distance", "largest eccentricity", n, se, 1);
+    const BeltRow row = {xs, ya, n};
+    BeltBand two = belt_band(row, near21), three = belt_band(row, near32);
+    value("belt-band-2-1", "middle of the asteroids excited past 0.1 near 2:1 (theory (1/2)^(2/3))",
+          two.centre, belt_resonance(2, 1));
+    value("belt-peak-2-1", "starting radius of the most excited asteroid near 2:1", two.peak,
+          belt_resonance(2, 1));
+    value("belt-height-2-1", "its largest eccentricity (no theory: measured)", two.height,
+          two.height);
+    value("belt-band-3-2", "middle of the asteroids excited past 0.1 near 3:2 (theory (2/3)^(2/3))",
+          three.centre, belt_resonance(3, 2));
+    value("belt-peak-3-2", "starting radius of the most excited asteroid near 3:2", three.peak,
+          belt_resonance(3, 2));
+    value("belt-quiet",
+          "largest eccentricity of the asteroid starting at 0.55 (no theory: measured)", ya[100],
+          ya[100]);
+    value("belt-3-1", "largest eccentricity at 0.480, on 3:1 (theory: its neighbour at 0.470)",
+          ya[65], ya[60]);
+    value("belt-edge",
+          "starting radius of the innermost lost asteroid (theory: Wisdom, 1 - 1.3 mu^(2/7))", edge,
+          1.0 - 1.3 * pow(1e-3, 2.0 / 7.0));
+
+    const double masses[3] = {3e-4, 1e-3, 3e-3};
+    float *ys[3] = {ya, yb, yc};
+    int counts[3] = {0, 0, 0};
+    for (int m = 0; m < 3; m++) {
+        const BeltSpec spec = {masses[m], 200, 400};
+        n = 0;
+        for (int i = 0; i <= 50; i++, n++) {
+            xs[n] = (float)(0.58 + 0.002 * i);
+            ys[m][n] = (float)belt_stir(&spec, 0.58 + 0.002 * i, i);
+        }
+        counts[m] = belt_band((BeltRow){xs, ys[m], n}, near21).count;
+    }
+    Series sm[] = {{"mass 0.0003", ya, "#2ca02c"},
+                   {"mass 0.001", yb, "#1f77b4"},
+                   {"mass 0.003", yc, "#d62728"}};
+    plot("belt-mass.svg", "Near the 2:1 resonance (0.630): a heavier planet stirs a wider band",
+         "starting radius / planet's distance", "largest eccentricity", n, sm, 3);
+    value("belt-width-mass",
+          "asteroids excited near 2:1 by mass 0.003 / by mass 0.001, of 51 (no theory: measured)",
+          (double)counts[2] / counts[1], (double)counts[2] / counts[1]);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1427,6 +1536,7 @@ int main(int argc, char **argv)
     fig_assist();
     fig_decay();
     fig_eight();
+    fig_belt();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;
