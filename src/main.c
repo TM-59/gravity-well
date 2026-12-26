@@ -10,6 +10,7 @@
 #include "lagrange.h"
 #include "orbit.h"
 #include "render.h"
+#include "roche.h"
 #include "svg.h"
 
 #define TRAIL 400
@@ -273,10 +274,101 @@ static int play(void)
     }
 }
 
+#define ROCHE_COLS 64
+#define ROCHE_ROWS 25
+
+/* One frame of the Roche view: the planet (O) at the centre, the moon (@) and its boulders (.)
+ * seen from above, columns twice as dense as rows, scaled to 1.3 Roche limits. */
+static void roche_frame(const RocheSim *sim, double limit, const char *eol)
+{
+    char grid[ROCHE_ROWS][ROCHE_COLS + 1];
+    for (int r = 0; r < ROCHE_ROWS; r++) {
+        memset(grid[r], ' ', ROCHE_COLS);
+        grid[r][ROCHE_COLS] = '\0';
+    }
+    double scale = 0.5 * (ROCHE_ROWS - 1) / (1.3 * limit);
+    for (int k = 0; k < sim->spec.boulders; k++) {
+        int c = ROCHE_COLS / 2 + (int)lround(2.0 * scale * sim->x[k]);
+        int r = ROCHE_ROWS / 2 - (int)lround(scale * sim->y[k]);
+        if (r >= 0 && r < ROCHE_ROWS && c >= 0 && c < ROCHE_COLS) {
+            grid[r][c] = '.';
+        }
+    }
+    int mc = ROCHE_COLS / 2 + (int)lround(2.0 * scale * sim->d * cos(sim->theta));
+    int mr = ROCHE_ROWS / 2 - (int)lround(scale * sim->d * sin(sim->theta));
+    if (mr >= 0 && mr < ROCHE_ROWS && mc >= 0 && mc < ROCHE_COLS) {
+        grid[mr][mc] = '@';
+    }
+    grid[ROCHE_ROWS / 2][ROCHE_COLS / 2] = 'O';
+    for (int r = 0; r < ROCHE_ROWS; r++) {
+        printf("%s%s", grid[r], eol);
+    }
+    printf("orbit %.3f = %.3f Roche limits   boulders shed %2d of %d   t %7.0f%s", sim->d,
+           sim->d / limit, roche_sim_released(sim), sim->spec.boulders, sim->t, eol);
+}
+
+/* The Roche limit (handbook S35): lower a rubble moon until it is torn into a ring. Without a
+ * terminal it lowers the moon to 0.85 Roche limits, lets 200 time units pass and prints once. */
+static int roche_view(void)
+{
+    RocheSpec spec = {1.0, 1e-6, 0.01, 48};
+    double limit = roche_breakup_distance(&spec, NULL);
+    static RocheSim sim;
+    if (roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 1.2 * limit, 0.01 * limit}) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        sim.d_stop = 0.85 * limit;
+        while (sim.t < 235.0) {
+            roche_sim_step(&sim, 0.02);
+        }
+        roche_frame(&sim, limit, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    struct timespec tick = {0, 40 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 's') {
+                sim.d_stop = fmax(0.6 * limit, sim.d_stop - 0.05 * limit);
+            }
+            if (c == 'r') {
+                (void)roche_sim_init(&sim, spec,
+                                     (RocheDescent){1.2 * limit, 1.2 * limit, 0.01 * limit});
+            }
+        }
+        for (int k = 0; k < 50; k++) {
+            roche_sim_step(&sim, 0.02);
+        }
+        (void)fputs("\033[H", stdout);
+        roche_frame(&sim, limit, "\033[K\n");
+        puts("s lower the moon by 0.05 Roche limits   r start again   q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--lagrange") == 0) {
         return lagrange_output(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--roche") == 0) {
+        return roche_view();
     }
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
         return headless(argc > 2 ? argv[2] : ".");

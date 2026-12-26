@@ -4,6 +4,7 @@
  * the program uses; nothing here changes them. */
 #include "../src/flight.h"
 #include "../src/orbit.h"
+#include "../src/roche.h"
 #include "../src/svg.h"
 #include "../src/voyage.h"
 #include "voyage_policy.h"
@@ -1075,6 +1076,86 @@ static void val_runs(void)
     value("ending-before", "voyage_ending before Lamp Quay (theory -1)", voyage_ending(&v), -1.0);
 }
 
+/* S35: the Roche limit of a rubble moon, break-up distance against r (3M/m)^(1/3), and a moon
+ * lowered to 0.85 limits whose shed boulders spread along the orbit. */
+static void fig_roche(void)
+{
+    int n = 0;
+    for (int e = 0; e <= 24; e++, n++) {
+        double ratio = pow(10.0, 3.0 + 0.25 * e);
+        RocheSpec s = {1.0, 1.0 / ratio, 0.01, 24};
+        xs[n] = (float)(3.0 + 0.25 * e);
+        ya[n] = (float)(roche_breakup_distance(&s, NULL) / s.moon_r);
+        yb[n] = (float)cbrt(3.0 * ratio);
+    }
+    RocheSpec small = {1.0, 1e-3, 0.01, 24}, large = {1.0, 1e-8, 0.01, 24};
+    value("roche-1e3", "break-up distance / r (3M/m)^(1/3) at M/m = 1e3, 24 boulders (theory 1)",
+          roche_breakup_distance(&small, NULL) / (small.moon_r * cbrt(3.0e3)), 1.0);
+    value("roche-1e8", "break-up distance / r (3M/m)^(1/3) at M/m = 1e8, 24 boulders (theory 1)",
+          roche_breakup_distance(&large, NULL) / (large.moon_r * cbrt(3.0e8)), 1.0);
+    Series sl[] = {{"roche_breakup_distance / r", ya, "#1f77b4"}, {"(3M/m)^(1/3)", yb, "#d62728"}};
+    plot("roche-limit.svg", "Roche limit of a rubble moon", "log10 of M / m",
+         "break-up distance / moon radius", n, sl, 2);
+
+    RocheSpec spec = {1.0, 1e-6, 0.01, 48};
+    double limit = roche_breakup_distance(&spec, NULL);
+    static RocheSim sim;
+    if (roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 0.85 * limit, 0.01 * limit}) != 0) {
+        exit(1);
+    }
+    double first = NAN, spread = 0.0;
+    n = 0;
+    for (int step = 0; step <= 200000; step++) {
+        if (step > 0) {
+            roche_sim_step(&sim, 0.02);
+        }
+        if (isnan(first) && roche_sim_released(&sim) > 0) {
+            first = sim.d;
+        }
+        if (step % 2000 == 0) {
+            /* angular extent of the shed boulders around the planet: 2 pi minus the largest gap */
+            double ang[ROCHE_MAX_BOULDERS];
+            int m = 0;
+            for (int k = 0; k < spec.boulders; k++) {
+                if (sim.free[k]) {
+                    ang[m++] = fmod(atan2(sim.y[k], sim.x[k]) + 2.0 * PI, 2.0 * PI);
+                }
+            }
+            for (int i = 1; i < m; i++) {
+                for (int j = i; j > 0 && ang[j - 1] > ang[j]; j--) {
+                    double t = ang[j];
+                    ang[j] = ang[j - 1];
+                    ang[j - 1] = t;
+                }
+            }
+            double gap = m > 0 ? ang[0] + 2.0 * PI - ang[m - 1] : 2.0 * PI;
+            for (int i = 1; i < m; i++) {
+                gap = fmax(gap, ang[i] - ang[i - 1]);
+            }
+            spread = 2.0 * PI - gap;
+            xs[n] = (float)sim.t;
+            ya[n] = (float)roche_sim_released(&sim) / (float)spec.boulders;
+            yb[n] = (float)(spread / (2.0 * PI));
+            yc[n] = (float)(sim.d / limit);
+            n++;
+        }
+    }
+    value("roche-first-sim",
+          "orbit radius / roche_breakup_distance when the lowered moon sheds its first boulder "
+          "(theory 1)",
+          first / limit, 1.0);
+    value("roche-shed", "share of the 48 boulders shed after 4000 time units at 0.85 limits",
+          (double)roche_sim_released(&sim) / spec.boulders, 0.0);
+    value("roche-spread",
+          "angular extent of the shed boulders around the planet / 2 pi after 4000 time units",
+          spread / (2.0 * PI), 0.0);
+    Series sr[] = {{"boulders shed (share)", ya, "#1f77b4"},
+                   {"angular extent of the debris / 2 pi", yb, "#2ca02c"},
+                   {"orbit radius / Roche limit", yc, "#d62728"}};
+    plot("roche-ring.svg", "Lowering a rubble moon to 0.85 Roche limits", "time", "share", n, sr,
+         3);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1107,6 +1188,7 @@ int main(int argc, char **argv)
     fig_boil();
     fig_tow();
     val_runs();
+    fig_roche();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;

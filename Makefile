@@ -13,7 +13,7 @@ NODE    ?= node
 .PHONY: all test bench story story-check web play smoke plots clean theory-figs theory-check lagrange-plots
 all: gravity-well
 
-gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/main.c
+gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/main.c
 	$(CC) $(CFLAGS) $(POSIX) -o $@ $^ $(LDLIBS)
 
 test_orbit: $(SRC) tests/test_orbit.c
@@ -39,13 +39,17 @@ story_bench: $(VOYAGE) tests/story_bench.c $(VOYAGE_H)
 test_cr3bp: $(CR3BP) tests/test_cr3bp.c src/cr3bp.h src/lagrange.h src/orbit.h
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) $(LDLIBS)
 
-test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp
+test_roche: src/roche.c tests/test_roche.c src/roche.h
+	$(CC) $(CFLAGS) -o $@ src/roche.c tests/test_roche.c $(LDLIBS)
+
+test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche
 	./test_orbit
 	./test_gif
 	./test_flight
 	./test_voyage
 	./story_bench --check docs/narrative
 	./test_cr3bp
+	./test_roche
 
 # Rewrites docs/narrative/{play-order,ablation,tension}.json.
 story: story_bench
@@ -96,8 +100,8 @@ plots: gravity-well
 	head -c6 docs/demo.gif | grep -q GIF89a
 
 # Regenerates the plotted figures and the measured-values table of docs/theory (one command).
-theory_figs: $(VOYAGE) src/flight.c src/svg.c tests/theory_figs.c $(VOYAGE_H) src/flight.h src/svg.h
-	$(CC) $(CFLAGS) -o $@ $(VOYAGE) src/flight.c src/svg.c tests/theory_figs.c $(LDLIBS)
+theory_figs: $(VOYAGE) src/flight.c src/svg.c src/roche.c tests/theory_figs.c $(VOYAGE_H) src/flight.h src/svg.h src/roche.h
+	$(CC) $(CFLAGS) -o $@ $(VOYAGE) src/flight.c src/svg.c src/roche.c tests/theory_figs.c $(LDLIBS)
 
 theory-figs: theory_figs
 	mkdir -p docs/theory/figures
@@ -112,7 +116,7 @@ theory-check:
 	$(PYTHON) scripts/theory_check.py
 
 clean:
-	rm -f gravity-well test_orbit test_gif test_flight test_voyage story_bench theory_figs test_cr3bp
+	rm -f gravity-well test_orbit test_gif test_flight test_voyage story_bench theory_figs test_cr3bp test_roche
 	rm -rf dist
 
 # ---- M61: local-only test standard (~/project-context/rules/test-standard.json) ----
@@ -122,7 +126,7 @@ TM_TEST_PYTHON ?= python3.14
 TM_TEST_CMAKE ?= cmake
 TM_TEST_CTEST ?= ctest
 TM_TEST_NPM_CACHE ?= $(HOME)/.npm
-TM_UNIT_BINS := test_orbit test_gif test_flight test_voyage story_bench test_cr3bp
+TM_UNIT_BINS := test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche
 
 .PHONY: test-unit check test-trace test-perf test-e2e tm-ctest tm-deps test-tm-unit test-tm-trace test-tm-perf test-tm-e2e
 test-unit:

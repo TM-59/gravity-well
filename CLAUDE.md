@@ -13,6 +13,7 @@ a browser observation screen that runs the same C computation with Emscripten.
   The terminal `--lagrange <dir>` in `src/lagrange.c` and `web/lagrange.html` (WASM) use the same C computation, and `make lagrange-plots` regenerates the CSV/SVG.
   The linear stability (`cr3bp_modes`, Routh's limit) and the transformation to the inertial frame (`cr3bp_to_inertial`) are in C too. For the inertial view on screen, JS only rotates the drawing; the ship's position is the C value.
   Steps with a close approach or a conservation error above 1e-6 are not accepted and it stops. The screen distinguishes the C of the comparison zero-velocity curve from the C of the real orbit.
+- The Roche limit of a rubble moon is the separate `src/roche.c` (handbook page 6): exact rotating-frame forces on boulders resting on the moon, bisection for the break-up distance, RK4 for shed boulders. Only `./gravity-well --roche` and the handbook use it.
 - Units are the dimensionless L/T. Do not confuse the artwork with the measurement charts. Heading and velocity vector are shown separately.
 - JavaScript only draws and reads input. Integration, physical quantities and the demo impulses are computed in C.
 - There is no saving and no server API. No third-party images, audio or fonts.
@@ -20,7 +21,7 @@ a browser observation screen that runs the same C computation with Emscripten.
   The web build uses Emscripten and the captures use Playwright. Python is 3.14. `make -j` is at most 4.
 - The theory handbook is `docs/theory/`. `make theory-figs` regenerates the figures and the table of measured values from `tests/theory_figs.c` and `./gravity-well --lagrange` (page 5), and `make theory-check`
   fails on gaps in the coverage table (statement → page → figure → function → test), broken links, vanished function names and public functions not listed. When adding a law or rule, add its page, figure and table row in the same PR.
-  Keep the "34 statements" in the README equal to the number of rows in the table.
+  Keep the "35 statements" in the README equal to the number of rows in the table.
 - CI runs only light PR unit tests (`make test` and `make plots` inside `docker build .`). Browser captures and the web build are done locally.
 - The game itself has no randomness. The seeds of the bench autopilot are made by subSeed (splitmix64) in `tests/voyage_policy.h`.
 - Real screenshots are in `docs/images/`. The artwork is in `assets/art/`, and the decisions and prompts in `docs/art-direction.md`.
