@@ -4,7 +4,7 @@ An orbital mechanics simulator in C11: fly a spacecraft inside a gravity well an
 Pointing the nose does not change your course at once. A short burn changes the orbit, and after that inertia and gravity carry you.
 The same C computation with velocity-Verlet integration runs both in the terminal and in the browser.
 
-**Theory handbook**: [docs/theory/](docs/theory/README.md) — 35 statements (gravity, Kepler's laws, vis-viva, the Hohmann transfer, velocity Verlet, The Ice Run, the restricted three-body problem in a rotating frame, the Roche limit of a rubble moon), each explained with its equation, assumptions, derivation, code, tests and a figure. Regenerate the figures and measured values with `make theory-figs`, and check the coverage table with `make theory-check`.
+**Theory handbook**: [docs/theory/](docs/theory/README.md) — 36 statements (gravity, Kepler's laws, vis-viva, the Hohmann transfer, velocity Verlet, The Ice Run, the restricted three-body problem in a rotating frame, the Roche limit of a rubble moon, the gravity assist), each explained with its equation, assumptions, derivation, code, tests and a figure. Regenerate the figures and measured values with `make theory-figs`, and check the coverage table with `make theory-check`.
 
 ![The browser observation screen: original artwork, scales, velocity arrows and dimensionless physical quantities](docs/images/observatory.jpg)
 
@@ -27,6 +27,7 @@ make theory-check             # check the handbook's coverage table (statement �
 make lagrange-plots           # CSV/SVG of L1 to L5, the Jacobi constant and the zero-velocity curves
 ./gravity-well --lagrange .   # the same output into an existing directory
 ./gravity-well --roche        # lower a rubble moon (s) until it sheds boulders into a ring
+./gravity-well --assist       # aim a flyby (w/s, f/g) and read the turn and the speed gained or lost
 make check-style              # formatting, lint and type checks (C: clang-format/clang-tidy/-Werror, Python: Ruff/mypy, JS: Biome/tsc)
 make fmt                      # write the formatting back
 ```

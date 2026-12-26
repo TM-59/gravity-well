@@ -13,6 +13,7 @@ story_bench
 theory_figs
 test_cr3bp
 test_roche
+test_assist
 test-results/
 .tm-ctest/
 .tm-home/

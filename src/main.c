@@ -6,6 +6,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "assist.h"
 #include "gif.h"
 #include "lagrange.h"
 #include "orbit.h"
@@ -362,10 +363,103 @@ static int roche_view(void)
     }
 }
 
+#define AS_COLS 61
+#define AS_ROWS 17
+
+/* One frame of the assist view: the two asymptotes of the flyby around the planet (O), the way
+ * in (-) and the way out (*) turned by the measured angle, and the numbers. The planet moves up
+ * the screen at U = 1 in the star's frame. */
+static void assist_frame(AssistSpec spec, const char *eol)
+{
+    AssistResult r = assist_flyby(spec);
+    if (!r.ok) {
+        return;
+    }
+    char g[AS_ROWS][AS_COLS + 1];
+    for (int i = 0; i < AS_ROWS; i++) {
+        memset(g[i], ' ', AS_COLS);
+        g[i][AS_COLS] = '\0';
+    }
+    double side = spec.b > 0.0 ? 1.0 : -1.0; /* the outgoing velocity turns towards the planet */
+    double ox = cos(r.turn), oy = -side * sin(r.turn);
+    for (int k = 1; k <= 30; k++) {
+        int cin = AS_COLS / 2 - k, rin = AS_ROWS / 2 - (int)side;
+        if (cin >= 0 && rin >= 0 && rin < AS_ROWS) {
+            g[rin][cin] = '-';
+        }
+        int cout = AS_COLS / 2 + (int)lround(k * ox),
+            rout = AS_ROWS / 2 - (int)lround(0.5 * k * oy);
+        if (cout >= 0 && cout < AS_COLS && rout >= 0 && rout < AS_ROWS) {
+            g[rout][cout] = '*';
+        }
+    }
+    g[AS_ROWS / 2][AS_COLS / 2] = 'O';
+    for (int i = 0; i < AS_ROWS; i++) {
+        printf(" %s%s", g[i], eol);
+    }
+    printf("b %+.1f  v_inf %.2f  turn %5.1f deg  |dv| %.3f  periapsis %.3f%s", spec.b, spec.vinf,
+           r.turn * 180.0 / PI, r.dv, r.periapsis, eol);
+    printf("star frame: speed %.3f in, %.3f out (%+.3f)%s", r.speed_in, r.speed_out,
+           r.speed_out - r.speed_in, eol);
+}
+
+/* Gravity assist (handbook S36): change the impact parameter and the approach speed and read
+ * the turn and the speed gained or lost. Without a terminal it prints b = -3 and b = +3. */
+static int assist_view(void)
+{
+    if (!isatty(STDIN_FILENO)) {
+        assist_frame((AssistSpec){1.0, -3.0, 1.0, 0.0, 1.0}, "\n");
+        assist_frame((AssistSpec){1.0, 3.0, 1.0, 0.0, 1.0}, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int b = -30, v = 10; /* tenths */
+    struct timespec tick = {0, 50 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'w' && b < 100) {
+                b += b == -5 ? 10 : 5;
+            }
+            if (c == 's' && b > -100) {
+                b -= b == 5 ? 10 : 5;
+            }
+            if (c == 'f' && v < 30) {
+                v++;
+            }
+            if (c == 'g' && v > 2) {
+                v--;
+            }
+        }
+        (void)fputs("\033[H", stdout);
+        assist_frame((AssistSpec){1.0, b / 10.0, v / 10.0, 0.0, 1.0}, "\033[K\n");
+        puts("w/s impact parameter  f/g approach speed  q quit   (the planet moves up at U = "
+             "1)\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--lagrange") == 0) {
         return lagrange_output(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--assist") == 0) {
+        return assist_view();
     }
     if (argc > 1 && strcmp(argv[1], "--roche") == 0) {
         return roche_view();

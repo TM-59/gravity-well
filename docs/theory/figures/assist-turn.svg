@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400" font-family="sans-serif" font-size="12">
+<rect width="720" height="400" fill="#ffffff"/>
+<text x="70" y="26" font-size="16" font-weight="bold" fill="#222">Flyby turn angle against impact parameter (v_inf = 1)</text>
+<line x1="70.0" y1="44" x2="70.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="344.0" x2="700" y2="344.0" stroke="#e3e3e3"/>
+<text x="70.0" y="362" text-anchor="middle" fill="#444">-0.5</text>
+<text x="62" y="348.0" text-anchor="end" fill="#444">-3.44</text>
+<line x1="196.0" y1="44" x2="196.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="284.0" x2="700" y2="284.0" stroke="#e3e3e3"/>
+<text x="196.0" y="362" text-anchor="middle" fill="#444">-0.1</text>
+<text x="62" y="288.0" text-anchor="end" fill="#444">27.6</text>
+<line x1="322.0" y1="44" x2="322.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="224.0" x2="700" y2="224.0" stroke="#e3e3e3"/>
+<text x="322.0" y="362" text-anchor="middle" fill="#444">0.3</text>
+<text x="62" y="228.0" text-anchor="end" fill="#444">58.7</text>
+<line x1="448.0" y1="44" x2="448.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="164.0" x2="700" y2="164.0" stroke="#e3e3e3"/>
+<text x="448.0" y="362" text-anchor="middle" fill="#444">0.7</text>
+<text x="62" y="168.0" text-anchor="end" fill="#444">89.8</text>
+<line x1="574.0" y1="44" x2="574.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="104.0" x2="700" y2="104.0" stroke="#e3e3e3"/>
+<text x="574.0" y="362" text-anchor="middle" fill="#444">1.1</text>
+<text x="62" y="108.0" text-anchor="end" fill="#444">121</text>
+<line x1="700.0" y1="44" x2="700.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="44.0" x2="700" y2="44.0" stroke="#e3e3e3"/>
+<text x="700.0" y="362" text-anchor="middle" fill="#444">1.5</text>
+<text x="62" y="48.0" text-anchor="end" fill="#444">152</text>
+<rect x="70" y="44" width="630" height="300" fill="none" stroke="#888"/>
+<text x="385" y="388" text-anchor="middle" fill="#222">log10 of b v_inf^2 / mu</text>
+<text transform="translate(16 194) rotate(-90)" text-anchor="middle" fill="#222">turn [deg]</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="70.0,57.6 85.8,65.3 101.5,73.7 117.2,82.8 133.0,92.7 148.8,103.2 164.5,114.4 180.2,126.2 196.0,138.4 211.8,150.9 227.5,163.6 243.2,176.3 259.0,188.9 274.8,201.1 290.5,212.9 306.2,224.0 322.0,234.6 337.8,244.4 353.5,253.6 369.2,261.9 385.0,269.6 400.8,276.6 416.5,282.9 432.2,288.6 448.0,293.8 463.8,298.4 479.5,302.6 495.2,306.3 511.0,309.7 526.8,312.6 542.5,315.3 558.2,317.7 574.0,319.8 589.8,321.7 605.5,323.4 621.2,324.9 637.0,326.3 652.8,327.5 668.5,328.6 684.2,329.5 700.0,330.4 "/>
+<rect x="78" y="52" width="12" height="12" fill="#1f77b4"/><text x="96" y="63" fill="#222">assist_flyby</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="70.0,57.6 85.8,65.3 101.5,73.7 117.2,82.8 133.0,92.7 148.8,103.2 164.5,114.4 180.2,126.2 196.0,138.4 211.8,150.9 227.5,163.6 243.2,176.3 259.0,188.9 274.8,201.1 290.5,212.8 306.2,224.0 322.0,234.6 337.8,244.4 353.5,253.5 369.2,261.9 385.0,269.6 400.8,276.6 416.5,282.9 432.2,288.6 448.0,293.8 463.8,298.4 479.5,302.6 495.2,306.3 511.0,309.7 526.8,312.6 542.5,315.3 558.2,317.7 574.0,319.8 589.8,321.7 605.5,323.4 621.2,324.9 637.0,326.3 652.8,327.5 668.5,328.6 684.2,329.5 700.0,330.4 "/>
+<rect x="228" y="52" width="12" height="12" fill="#d62728"/><text x="246" y="63" fill="#222">2 atan(mu / (b v^2))</text>
+</svg>

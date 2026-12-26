@@ -77,3 +77,7 @@ Covered by: `test_cr3bp`.
 ### REQ-roche
 Rubble moon (`src/roche.c`): the break-up distance is within 2 % of the Roche estimate r (3M/m)^(1/3) for M/m = 1e6, 1e7, 1e8, scales as the cube root of M/m, starts at the near side, and a slowly lowered moon sheds its first boulder within 2 % of the limit.
 Covered by: `test_roche`.
+
+### REQ-assist
+Gravity assist (`src/assist.c`): the integrated flyby's turn angle, |Δv| and periapsis within 1 % of the hyperbola's for three impact parameters and three speeds, and the star-frame speed change within 1 % of 2 U·Δv on both sides.
+Covered by: `test_assist`.
