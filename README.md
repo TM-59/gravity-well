@@ -30,6 +30,7 @@ make lagrange-plots           # CSV/SVG of L1 to L5, the Jacobi constant and the
 ./gravity-well --assist       # aim a flyby (w/s, f/g) and read the turn and the speed gained or lost
 ./gravity-well --decay        # a low orbit through thin air: start altitude (w/s), drag (b/v), orbits until the ground
 ./gravity-well --eight        # three equal stars on one figure-eight curve: nudge one (n / N), watch it wobble or break
+./gravity-well --belt         # asteroids inside a planet's orbit: heavier planet (m / n), longer time (t / r), gaps at the resonances
 make check-style              # formatting, lint and type checks (C: clang-format/clang-tidy/-Werror, Python: Ruff/mypy, JS: Biome/tsc)
 make fmt                      # write the formatting back
 ```
