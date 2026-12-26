@@ -58,8 +58,8 @@ static void test_near_side_lifts_first(void)
     int first = -1;
     double d = roche_breakup_distance(&s, &first);
     CHECK(first == 0, "first boulder %d, theory 0 (facing the planet)", first);
-    CHECK(roche_lift(&s, 1.01 * d, 0) < 0.0, "boulder 0 rests outside the limit");
-    CHECK(roche_lift(&s, 0.99 * d, 0) > 0.0, "boulder 0 lifts inside the limit");
+    CHECK(roche_lift(&s, (RocheProbe){1.01 * d, 0}) < 0.0, "boulder 0 rests outside the limit");
+    CHECK(roche_lift(&s, (RocheProbe){0.99 * d, 0}) > 0.0, "boulder 0 lifts inside the limit");
 }
 
 static void test_lowered_moon_sheds_at_the_limit(void)
@@ -67,7 +67,7 @@ static void test_lowered_moon_sheds_at_the_limit(void)
     RocheSpec spec = {1.0, 1e-6, 0.01, 24};
     double limit = estimate(&spec);
     static RocheSim sim;
-    CHECK(roche_sim_init(&sim, spec, 1.2 * limit, 0.8 * limit, 0.001 * limit) == 0,
+    CHECK(roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 0.8 * limit, 0.001 * limit}) == 0,
           "roche_sim_init refused a valid spec");
     double first_d = NAN;
     int steps = 0;
@@ -88,7 +88,8 @@ static void test_rejects_bad_spec(void)
     RocheSpec none = {1.0, 1e-6, 0.01, 0};
     CHECK(isnan(roche_breakup_distance(&none, NULL)), "zero boulders were accepted");
     static RocheSim sim;
-    CHECK(roche_sim_init(&sim, none, 1.0, 0.5, 0.01) == -1, "the simulation accepted 0 boulders");
+    CHECK(roche_sim_init(&sim, none, (RocheDescent){1.0, 0.5, 0.01}) == -1,
+          "the simulation accepted 0 boulders");
 }
 
 int main(void)

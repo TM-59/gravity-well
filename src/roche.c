@@ -22,10 +22,10 @@ static void normal(const RocheSpec *s, int k, double *nx, double *ny)
     *ny = sin(a);
 }
 
-double roche_lift(const RocheSpec *s, double d, int k)
+double roche_lift(const RocheSpec *s, RocheProbe at)
 {
-    double nx, ny;
-    normal(s, k, &nx, &ny);
+    double d = at.d, nx, ny;
+    normal(s, at.boulder, &nx, &ny);
     double px = d + s->moon_r * nx, py = s->moon_r * ny;
     double rp = hypot(px, py);
     double planet = s->planet_m / (rp * rp * rp);
@@ -39,7 +39,7 @@ static double max_lift(const RocheSpec *s, double d, int *which)
 {
     double best = -INFINITY;
     for (int k = 0; k < s->boulders; k++) {
-        double lift = roche_lift(s, d, k);
+        double lift = roche_lift(s, (RocheProbe){d, k});
         if (lift > best) {
             best = lift;
             if (which) {
@@ -80,41 +80,48 @@ double roche_breakup_distance(const RocheSpec *s, int *first)
     return lo;
 }
 
-static void riding(const RocheSim *sim, int k, double *x, double *y, double *vx, double *vy);
+typedef struct {
+    double x, y, vx, vy;
+} Body;
 
-int roche_sim_init(RocheSim *sim, RocheSpec spec, double d0, double d_stop, double rate)
+static Body riding(const RocheSim *sim, int k);
+
+static void ride(RocheSim *sim, int k)
 {
-    if (!valid(&spec) || !(d0 > spec.moon_r) || !(rate >= 0.0)) {
+    Body b = riding(sim, k);
+    sim->x[k] = b.x;
+    sim->y[k] = b.y;
+    sim->vx[k] = b.vx;
+    sim->vy[k] = b.vy;
+}
+
+int roche_sim_init(RocheSim *sim, RocheSpec spec, RocheDescent descent)
+{
+    if (!valid(&spec) || !(descent.d0 > spec.moon_r) || !(descent.rate >= 0.0)) {
         return -1;
     }
     memset(sim, 0, sizeof *sim);
     sim->spec = spec;
-    sim->d = d0;
-    sim->d_stop = d_stop;
-    sim->rate = rate;
+    sim->d = descent.d0;
+    sim->d_stop = descent.d_stop;
+    sim->rate = descent.rate;
     for (int k = 0; k < spec.boulders; k++) {
-        riding(sim, k, &sim->x[k], &sim->y[k], &sim->vx[k], &sim->vy[k]);
+        ride(sim, k);
     }
     return 0;
 }
 
 /* Position and velocity of boulder k while it rides on the moon (rigid synchronous rotation). */
-static void riding(const RocheSim *sim, int k, double *x, double *y, double *vx, double *vy)
+static Body riding(const RocheSim *sim, int k)
 {
     double nx, ny;
     normal(&sim->spec, k, &nx, &ny);
     double c = cos(sim->theta), s = sin(sim->theta);
     double rx = sim->d + sim->spec.moon_r * nx, ry = sim->spec.moon_r * ny;
     double omega = sqrt(sim->spec.planet_m / (sim->d * sim->d * sim->d));
-    *x = c * rx - s * ry;
-    *y = s * rx + c * ry;
-    *vx = -omega * *y;
-    *vy = omega * *x;
+    double x = c * rx - s * ry, y = s * rx + c * ry;
+    return (Body){x, y, -omega * y, omega * x};
 }
-
-typedef struct {
-    double x, y, vx, vy;
-} Body;
 
 static Body accel(const RocheSim *sim, double theta, Body b)
 {
@@ -155,12 +162,12 @@ void roche_sim_step(RocheSim *sim, double dt)
         sim->d = fmax(sim->d_stop, sim->d - sim->rate * dt);
     }
     for (int k = 0; k < sim->spec.boulders; k++) {
-        if (!sim->free[k] && roche_lift(&sim->spec, sim->d, k) > 0.0) {
+        if (!sim->free[k] && roche_lift(&sim->spec, (RocheProbe){sim->d, k}) > 0.0) {
             sim->free[k] = 1;
             sim->free_d[k] = sim->d;
         }
         if (!sim->free[k]) {
-            riding(sim, k, &sim->x[k], &sim->y[k], &sim->vx[k], &sim->vy[k]);
+            ride(sim, k);
         }
     }
 }

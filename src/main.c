@@ -286,7 +286,7 @@ static void roche_frame(const RocheSim *sim, double limit, const char *eol)
         memset(grid[r], ' ', ROCHE_COLS);
         grid[r][ROCHE_COLS] = '\0';
     }
-    double scale = (ROCHE_ROWS / 2) / (1.3 * limit);
+    double scale = 0.5 * (ROCHE_ROWS - 1) / (1.3 * limit);
     for (int k = 0; k < sim->spec.boulders; k++) {
         int c = ROCHE_COLS / 2 + (int)lround(2.0 * scale * sim->x[k]);
         int r = ROCHE_ROWS / 2 - (int)lround(scale * sim->y[k]);
@@ -314,7 +314,7 @@ static int roche_view(void)
     RocheSpec spec = {1.0, 1e-6, 0.01, 48};
     double limit = roche_breakup_distance(&spec, NULL);
     static RocheSim sim;
-    if (roche_sim_init(&sim, spec, 1.2 * limit, 1.2 * limit, 0.01 * limit) != 0) {
+    if (roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 1.2 * limit, 0.01 * limit}) != 0) {
         return 1;
     }
     if (!isatty(STDIN_FILENO)) {
@@ -347,7 +347,8 @@ static int roche_view(void)
                 sim.d_stop = fmax(0.6 * limit, sim.d_stop - 0.05 * limit);
             }
             if (c == 'r') {
-                (void)roche_sim_init(&sim, spec, 1.2 * limit, 1.2 * limit, 0.01 * limit);
+                (void)roche_sim_init(&sim, spec,
+                                     (RocheDescent){1.2 * limit, 1.2 * limit, 0.01 * limit});
             }
         }
         for (int k = 0; k < 50; k++) {

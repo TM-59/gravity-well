@@ -15,10 +15,16 @@ typedef struct {
 
 #define ROCHE_MAX_BOULDERS 64
 
-/* Outward acceleration minus the moon's surface gravity on boulder k at rest on a moon whose
- * centre is at distance d, from the exact planet pull and centrifugal term in the rotating frame.
- * Positive: the boulder lifts off. */
-double roche_lift(const RocheSpec *s, double d, int k);
+/* Where to probe: the moon's orbit radius d and the index of the boulder. */
+typedef struct {
+    double d;
+    int boulder;
+} RocheProbe;
+
+/* Outward acceleration minus the moon's surface gravity on the boulder of `at` resting on a moon
+ * whose centre is at distance at.d, from the exact planet pull and centrifugal term in the
+ * rotating frame. Positive: the boulder lifts off. */
+double roche_lift(const RocheSpec *s, RocheProbe at);
 
 /* Largest orbit radius at which some boulder's lift reaches zero (bisection to a relative 1e-12);
  * writes that boulder's index into first when first is not NULL. Returns NAN for a bad spec. */
@@ -36,9 +42,14 @@ typedef struct {
     double free_d[ROCHE_MAX_BOULDERS]; /* orbit radius of the moon at release */
 } RocheSim;
 
-/* Starts the moon at radius d0 with every boulder resting on it; lowering stops at d_stop.
- * Returns 0, or -1 for a bad spec. */
-int roche_sim_init(RocheSim *sim, RocheSpec spec, double d0, double d_stop, double rate);
+/* How the moon is lowered: start radius, where lowering stops, and the lowering speed. */
+typedef struct {
+    double d0, d_stop, rate;
+} RocheDescent;
+
+/* Starts the moon at radius descent.d0 with every boulder resting on it. Returns 0, or -1 for a
+ * bad spec. */
+int roche_sim_init(RocheSim *sim, RocheSpec spec, RocheDescent descent);
 /* Advances the moon, releases boulders whose lift turned positive and flies the free ones. */
 void roche_sim_step(RocheSim *sim, double dt);
 /* Number of boulders released so far. */

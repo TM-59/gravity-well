@@ -1100,7 +1100,7 @@ static void fig_roche(void)
     RocheSpec spec = {1.0, 1e-6, 0.01, 48};
     double limit = roche_breakup_distance(&spec, NULL);
     static RocheSim sim;
-    if (roche_sim_init(&sim, spec, 1.2 * limit, 0.85 * limit, 0.01 * limit) != 0) {
+    if (roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 0.85 * limit, 0.01 * limit}) != 0) {
         exit(1);
     }
     double first = NAN, spread = 0.0;
