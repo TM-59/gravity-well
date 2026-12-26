@@ -2,8 +2,11 @@
  * (docs/theory/figures/values.md). Run with `make theory-figs`. Each figure is produced by the
  * same integrator (src/orbit.c), flight controller (src/flight.c) and story layer (src/voyage.c)
  * the program uses; nothing here changes them. */
+#include "../src/assist.h"
+#include "../src/decay.h"
 #include "../src/flight.h"
 #include "../src/orbit.h"
+#include "../src/roche.h"
 #include "../src/svg.h"
 #include "../src/voyage.h"
 #include "voyage_policy.h"
@@ -1075,6 +1078,182 @@ static void val_runs(void)
     value("ending-before", "voyage_ending before Lamp Quay (theory -1)", voyage_ending(&v), -1.0);
 }
 
+/* S35: the Roche limit of a rubble moon, break-up distance against r (3M/m)^(1/3), and a moon
+ * lowered to 0.85 limits whose shed boulders spread along the orbit. */
+static void fig_roche(void)
+{
+    int n = 0;
+    for (int e = 0; e <= 24; e++, n++) {
+        double ratio = pow(10.0, 3.0 + 0.25 * e);
+        RocheSpec s = {1.0, 1.0 / ratio, 0.01, 24};
+        xs[n] = (float)(3.0 + 0.25 * e);
+        ya[n] = (float)(roche_breakup_distance(&s, NULL) / s.moon_r);
+        yb[n] = (float)cbrt(3.0 * ratio);
+    }
+    RocheSpec small = {1.0, 1e-3, 0.01, 24}, large = {1.0, 1e-8, 0.01, 24};
+    value("roche-1e3", "break-up distance / r (3M/m)^(1/3) at M/m = 1e3, 24 boulders (theory 1)",
+          roche_breakup_distance(&small, NULL) / (small.moon_r * cbrt(3.0e3)), 1.0);
+    value("roche-1e8", "break-up distance / r (3M/m)^(1/3) at M/m = 1e8, 24 boulders (theory 1)",
+          roche_breakup_distance(&large, NULL) / (large.moon_r * cbrt(3.0e8)), 1.0);
+    Series sl[] = {{"roche_breakup_distance / r", ya, "#1f77b4"}, {"(3M/m)^(1/3)", yb, "#d62728"}};
+    plot("roche-limit.svg", "Roche limit of a rubble moon", "log10 of M / m",
+         "break-up distance / moon radius", n, sl, 2);
+
+    RocheSpec spec = {1.0, 1e-6, 0.01, 48};
+    double limit = roche_breakup_distance(&spec, NULL);
+    static RocheSim sim;
+    if (roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 0.85 * limit, 0.01 * limit}) != 0) {
+        exit(1);
+    }
+    double first = NAN, spread = 0.0;
+    n = 0;
+    for (int step = 0; step <= 200000; step++) {
+        if (step > 0) {
+            roche_sim_step(&sim, 0.02);
+        }
+        if (isnan(first) && roche_sim_released(&sim) > 0) {
+            first = sim.d;
+        }
+        if (step % 2000 == 0) {
+            /* angular extent of the shed boulders around the planet: 2 pi minus the largest gap */
+            double ang[ROCHE_MAX_BOULDERS];
+            int m = 0;
+            for (int k = 0; k < spec.boulders; k++) {
+                if (sim.free[k]) {
+                    ang[m++] = fmod(atan2(sim.y[k], sim.x[k]) + 2.0 * PI, 2.0 * PI);
+                }
+            }
+            for (int i = 1; i < m; i++) {
+                for (int j = i; j > 0 && ang[j - 1] > ang[j]; j--) {
+                    double t = ang[j];
+                    ang[j] = ang[j - 1];
+                    ang[j - 1] = t;
+                }
+            }
+            double gap = m > 0 ? ang[0] + 2.0 * PI - ang[m - 1] : 2.0 * PI;
+            for (int i = 1; i < m; i++) {
+                gap = fmax(gap, ang[i] - ang[i - 1]);
+            }
+            spread = 2.0 * PI - gap;
+            xs[n] = (float)sim.t;
+            ya[n] = (float)roche_sim_released(&sim) / (float)spec.boulders;
+            yb[n] = (float)(spread / (2.0 * PI));
+            yc[n] = (float)(sim.d / limit);
+            n++;
+        }
+    }
+    value("roche-first-sim",
+          "orbit radius / roche_breakup_distance when the lowered moon sheds its first boulder "
+          "(theory 1)",
+          first / limit, 1.0);
+    value("roche-shed", "share of the 48 boulders shed after 4000 time units at 0.85 limits",
+          (double)roche_sim_released(&sim) / spec.boulders, 0.0);
+    value("roche-spread",
+          "angular extent of the shed boulders around the planet / 2 pi after 4000 time units",
+          spread / (2.0 * PI), 0.0);
+    Series sr[] = {{"boulders shed (share)", ya, "#1f77b4"},
+                   {"angular extent of the debris / 2 pi", yb, "#2ca02c"},
+                   {"orbit radius / Roche limit", yc, "#d62728"}};
+    plot("roche-ring.svg", "Lowering a rubble moon to 0.85 Roche limits", "time", "share", n, sr,
+         3);
+}
+
+/* S36: gravity assist, the integrated flyby against the hyperbola's turn and the star-frame
+ * speed change. */
+static void fig_assist(void)
+{
+    int n = 0;
+    for (int i = 0; i <= 40; i++, n++) {
+        double b = pow(10.0, -0.5 + 0.05 * i); /* b v_inf^2 / mu from 0.32 to 32, v_inf = 1 */
+        AssistResult r = assist_flyby((AssistSpec){1.0, b, 1.0, 0.0, 0.0});
+        xs[n] = (float)log10(b);
+        ya[n] = (float)(r.turn * 180.0 / PI);
+        yb[n] = (float)(2.0 * atan(1.0 / b) * 180.0 / PI);
+    }
+    Series st[] = {{"assist_flyby", ya, "#1f77b4"}, {"2 atan(mu / (b v^2))", yb, "#d62728"}};
+    plot("assist-turn.svg", "Flyby turn angle against impact parameter (v_inf = 1)",
+         "log10 of b v_inf^2 / mu", "turn [deg]", n, st, 2);
+    n = 0;
+    for (int i = -20; i <= 20; i++) {
+        if (i == 0) {
+            continue;
+        }
+        double b = 0.5 * i;
+        AssistResult r = assist_flyby((AssistSpec){1.0, b, 1.0, 0.0, 1.0});
+        double turn = 2.0 * atan(1.0 / fabs(b)), side = b > 0.0 ? 1.0 : -1.0;
+        double dvy = -side * sin(turn);
+        xs[n] = (float)b;
+        ya[n] = (float)(r.speed_out * r.speed_out - r.speed_in * r.speed_in);
+        yb[n] = (float)(2.0 * dvy);
+        n++;
+    }
+    Series sg[] = {{"v_out^2 - v_in^2, integrated", ya, "#1f77b4"}, {"2 U . dv", yb, "#d62728"}};
+    plot("assist-gain.svg", "Star-frame speed change, planet at U = 1 across the approach",
+         "impact parameter b (negative: behind the planet)", "change of v^2", n, sg, 2);
+    AssistResult r5 = assist_flyby((AssistSpec){1.0, 5.0, 1.0, 0.0, 0.0});
+    double t5 = 2.0 * atan(0.2);
+    value("assist-turn-b5", "turn angle, b = 5, v_inf = 1 [rad] (theory 2 atan(1/5))", r5.turn, t5);
+    value("assist-dv-b5", "size of dv, b = 5, v_inf = 1 (theory 2 sin(delta/2))", r5.dv,
+          2.0 * sin(0.5 * t5));
+    value("assist-rp-b5", "periapsis, b = 5, v_inf = 1 (theory sqrt(26) - 1)", r5.periapsis,
+          sqrt(26.0) - 1.0);
+    AssistResult g = assist_flyby((AssistSpec){1.0, -3.0, 1.0, 0.0, 1.0});
+    value("assist-gain", "star-frame speed after a pass behind the planet, b = -3, U = 1",
+          g.speed_out, 0.0);
+}
+
+/* S37: orbital decay, node radius against orbit number for three starts, and the loss per orbit
+ * against the small-drag estimate. */
+static void fig_decay(void)
+{
+    const Atmosphere air = {1e-3, 0.02, 1.0};
+    static double radii[600];
+    const double starts[] = {1.05, 1.08, 1.1};
+    float *ys[] = {ya, yb, yc};
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        int passes = decay_run(air, starts[i], (DecayOut){600, radii});
+        for (int k = 0; k < 600; k++) {
+            xs[k] = (float)k;
+            ys[i][k] = (float)(k < passes ? radii[k] - 1.0 : 0.0);
+        }
+        n = 600;
+    }
+    Series sa[] = {{"start 0.05", ya, "#1f77b4"},
+                   {"start 0.08", yb, "#2ca02c"},
+                   {"start 0.10", yc, "#d62728"}};
+    plot("decay-altitude.svg", "Orbital decay: altitude at each ascending node", "orbit",
+         "altitude (planet radii)", n, sa, 3);
+    int passes = decay_run(air, 1.08, (DecayOut){600, radii});
+    double worst = 0.0;
+    n = 0;
+    for (int k = 0; k + 1 < passes; k++) {
+        double mean = 0.5 * (radii[k] + radii[k + 1]);
+        double est = 2.0 * PI * air.ballistic * decay_density(air, mean) * mean * mean;
+        double got = radii[k] - radii[k + 1];
+        if (est < 0.002) { /* the small-drag range: well below the scale height per orbit */
+            worst = fmax(worst, fabs(got / est - 1.0));
+        }
+        xs[n] = (float)(mean - 1.0);
+        ya[n] = (float)log10(got);
+        yb[n] = (float)log10(est);
+        n++;
+    }
+    Series sl[] = {{"loss per orbit, integrated", ya, "#1f77b4"},
+                   {"2 pi B rho a^2", yb, "#d62728"}};
+    plot("decay-loss.svg", "Loss per orbit against altitude, start 0.08",
+         "mean altitude of the orbit", "log10 of the loss per orbit", n, sl, 2);
+    double first[2];
+    (void)decay_run(air, 1.1, (DecayOut){2, first});
+    double mean = 0.5 * (first[0] + first[1]);
+    value("decay-first-1.1",
+          "loss between the first two node passes from radius 1.1 (theory 2 pi B rho a^2)",
+          first[0] - first[1], 2.0 * PI * decay_density(air, mean) * mean * mean);
+    value("decay-orbits-1.08", "orbits from radius 1.08 until the ground", passes, 0.0);
+    value("decay-worst-small",
+          "largest relative error of the loss while it is below 0.002 per orbit", worst, 0.0);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1107,6 +1286,9 @@ int main(int argc, char **argv)
     fig_boil();
     fig_tow();
     val_runs();
+    fig_roche();
+    fig_assist();
+    fig_decay();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;

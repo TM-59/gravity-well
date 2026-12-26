@@ -6,10 +6,13 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "assist.h"
+#include "decay.h"
 #include "gif.h"
 #include "lagrange.h"
 #include "orbit.h"
 #include "render.h"
+#include "roche.h"
 #include "svg.h"
 
 #define TRAIL 400
@@ -273,10 +276,271 @@ static int play(void)
     }
 }
 
+#define ROCHE_COLS 64
+#define ROCHE_ROWS 25
+
+/* One frame of the Roche view: the planet (O) at the centre, the moon (@) and its boulders (.)
+ * seen from above, columns twice as dense as rows, scaled to 1.3 Roche limits. */
+static void roche_frame(const RocheSim *sim, double limit, const char *eol)
+{
+    char grid[ROCHE_ROWS][ROCHE_COLS + 1];
+    for (int r = 0; r < ROCHE_ROWS; r++) {
+        memset(grid[r], ' ', ROCHE_COLS);
+        grid[r][ROCHE_COLS] = '\0';
+    }
+    double scale = 0.5 * (ROCHE_ROWS - 1) / (1.3 * limit);
+    for (int k = 0; k < sim->spec.boulders; k++) {
+        int c = ROCHE_COLS / 2 + (int)lround(2.0 * scale * sim->x[k]);
+        int r = ROCHE_ROWS / 2 - (int)lround(scale * sim->y[k]);
+        if (r >= 0 && r < ROCHE_ROWS && c >= 0 && c < ROCHE_COLS) {
+            grid[r][c] = '.';
+        }
+    }
+    int mc = ROCHE_COLS / 2 + (int)lround(2.0 * scale * sim->d * cos(sim->theta));
+    int mr = ROCHE_ROWS / 2 - (int)lround(scale * sim->d * sin(sim->theta));
+    if (mr >= 0 && mr < ROCHE_ROWS && mc >= 0 && mc < ROCHE_COLS) {
+        grid[mr][mc] = '@';
+    }
+    grid[ROCHE_ROWS / 2][ROCHE_COLS / 2] = 'O';
+    for (int r = 0; r < ROCHE_ROWS; r++) {
+        printf("%s%s", grid[r], eol);
+    }
+    printf("orbit %.3f = %.3f Roche limits   boulders shed %2d of %d   t %7.0f%s", sim->d,
+           sim->d / limit, roche_sim_released(sim), sim->spec.boulders, sim->t, eol);
+}
+
+/* The Roche limit (handbook S35): lower a rubble moon until it is torn into a ring. Without a
+ * terminal it lowers the moon to 0.85 Roche limits, lets 200 time units pass and prints once. */
+static int roche_view(void)
+{
+    RocheSpec spec = {1.0, 1e-6, 0.01, 48};
+    double limit = roche_breakup_distance(&spec, NULL);
+    static RocheSim sim;
+    if (roche_sim_init(&sim, spec, (RocheDescent){1.2 * limit, 1.2 * limit, 0.01 * limit}) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        sim.d_stop = 0.85 * limit;
+        while (sim.t < 235.0) {
+            roche_sim_step(&sim, 0.02);
+        }
+        roche_frame(&sim, limit, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    struct timespec tick = {0, 40 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 's') {
+                sim.d_stop = fmax(0.6 * limit, sim.d_stop - 0.05 * limit);
+            }
+            if (c == 'r') {
+                (void)roche_sim_init(&sim, spec,
+                                     (RocheDescent){1.2 * limit, 1.2 * limit, 0.01 * limit});
+            }
+        }
+        for (int k = 0; k < 50; k++) {
+            roche_sim_step(&sim, 0.02);
+        }
+        (void)fputs("\033[H", stdout);
+        roche_frame(&sim, limit, "\033[K\n");
+        puts("s lower the moon by 0.05 Roche limits   r start again   q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
+#define AS_COLS 61
+#define AS_ROWS 17
+
+/* One frame of the assist view: the two asymptotes of the flyby around the planet (O), the way
+ * in (-) and the way out (*) turned by the measured angle, and the numbers. The planet moves up
+ * the screen at U = 1 in the star's frame. */
+static void assist_frame(AssistSpec spec, const char *eol)
+{
+    AssistResult r = assist_flyby(spec);
+    if (!r.ok) {
+        return;
+    }
+    char g[AS_ROWS][AS_COLS + 1];
+    for (int i = 0; i < AS_ROWS; i++) {
+        memset(g[i], ' ', AS_COLS);
+        g[i][AS_COLS] = '\0';
+    }
+    double side = spec.b > 0.0 ? 1.0 : -1.0; /* the outgoing velocity turns towards the planet */
+    double ox = cos(r.turn), oy = -side * sin(r.turn);
+    for (int k = 1; k <= 30; k++) {
+        int cin = AS_COLS / 2 - k, rin = AS_ROWS / 2 - (int)side;
+        if (cin >= 0 && rin >= 0 && rin < AS_ROWS) {
+            g[rin][cin] = '-';
+        }
+        int cout = AS_COLS / 2 + (int)lround(k * ox),
+            rout = AS_ROWS / 2 - (int)lround(0.5 * k * oy);
+        if (cout >= 0 && cout < AS_COLS && rout >= 0 && rout < AS_ROWS) {
+            g[rout][cout] = '*';
+        }
+    }
+    g[AS_ROWS / 2][AS_COLS / 2] = 'O';
+    for (int i = 0; i < AS_ROWS; i++) {
+        printf(" %s%s", g[i], eol);
+    }
+    printf("b %+.1f  v_inf %.2f  turn %5.1f deg  |dv| %.3f  periapsis %.3f%s", spec.b, spec.vinf,
+           r.turn * 180.0 / PI, r.dv, r.periapsis, eol);
+    printf("star frame: speed %.3f in, %.3f out (%+.3f)%s", r.speed_in, r.speed_out,
+           r.speed_out - r.speed_in, eol);
+}
+
+/* Gravity assist (handbook S36): change the impact parameter and the approach speed and read
+ * the turn and the speed gained or lost. Without a terminal it prints b = -3 and b = +3. */
+static int assist_view(void)
+{
+    if (!isatty(STDIN_FILENO)) {
+        assist_frame((AssistSpec){1.0, -3.0, 1.0, 0.0, 1.0}, "\n");
+        assist_frame((AssistSpec){1.0, 3.0, 1.0, 0.0, 1.0}, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int b = -30, v = 10; /* tenths */
+    struct timespec tick = {0, 50 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'w' && b < 100) {
+                b += b == -5 ? 10 : 5;
+            }
+            if (c == 's' && b > -100) {
+                b -= b == 5 ? 10 : 5;
+            }
+            if (c == 'f' && v < 30) {
+                v++;
+            }
+            if (c == 'g' && v > 2) {
+                v--;
+            }
+        }
+        (void)fputs("\033[H", stdout);
+        assist_frame((AssistSpec){1.0, b / 10.0, v / 10.0, 0.0, 1.0}, "\033[K\n");
+        puts("w/s impact parameter  f/g approach speed  q quit   (the planet moves up at U = "
+             "1)\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
+#define DECAY_ORBITS 400
+
+/* One reading of the decay view: the radius at each node pass as a falling bar chart (one row
+ * per 10 orbits), the orbits until the satellite reaches the ground, and the first orbit's loss
+ * against 2 pi B rho a^2. */
+static void decay_frame(Atmosphere atm, double start, const char *eol)
+{
+    static double radii[DECAY_ORBITS];
+    int passes = decay_run(atm, start, (DecayOut){DECAY_ORBITS, radii});
+    if (passes < 2) {
+        printf("the orbit does not complete a turn%s", eol);
+        return;
+    }
+    static const char bar[] = "############################################################";
+    for (int k = 0; k < passes; k += passes / 12 + 1) {
+        int len = (int)lround(60.0 * (radii[k] - 1.0) / (start - 1.0));
+        printf("orbit %4d  altitude %.5f %.*s%s", k + 1, radii[k] - 1.0, len < 0 ? 0 : len, bar,
+               eol);
+    }
+    double mean = 0.5 * (radii[0] + radii[1]);
+    printf("start altitude %.3f  B %.2f  %s after %d orbits%s", start - 1.0, atm.ballistic,
+           passes < DECAY_ORBITS ? "down" : "still up", passes, eol);
+    printf("first orbit lost %.3e, estimate 2 pi B rho a^2 = %.3e%s", radii[0] - radii[1],
+           2.0 * PI * atm.ballistic * decay_density(atm, mean) * mean * mean, eol);
+}
+
+/* Orbital decay (handbook S37): change the starting altitude and the ballistic coefficient and
+ * see how many orbits the satellite lasts. Without a terminal it prints a start at 0.08. */
+static int decay_view(void)
+{
+    if (!isatty(STDIN_FILENO)) {
+        decay_frame((Atmosphere){1e-3, 0.02, 1.0}, 1.08, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int altitude = 8, ballistic = 10; /* hundredths of a radius, tenths */
+    struct timespec tick = {0, 100 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'w' && altitude < 15) {
+                altitude++;
+            }
+            if (c == 's' && altitude > 3) {
+                altitude--;
+            }
+            if (c == 'b' && ballistic < 50) {
+                ballistic++;
+            }
+            if (c == 'v' && ballistic > 1) {
+                ballistic--;
+            }
+        }
+        (void)fputs("\033[H\033[J", stdout);
+        decay_frame((Atmosphere){1e-3, 0.02, ballistic / 10.0}, 1.0 + altitude / 100.0, "\033[K\n");
+        puts("w/s raise / lower the start  b/v more / less drag (B)  q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--lagrange") == 0) {
         return lagrange_output(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--decay") == 0) {
+        return decay_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--assist") == 0) {
+        return assist_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--roche") == 0) {
+        return roche_view();
     }
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
         return headless(argc > 2 ? argv[2] : ".");

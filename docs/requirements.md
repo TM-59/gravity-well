@@ -73,3 +73,15 @@ Covered by: `test_voyage`, `story_bench --check`.
 ### REQ-rotating-frame
 Restricted three-body problem: L1 to L3 within 1e−6 of independent roots, L4/L5 an equilateral triangle, and the error of the Jacobi constant 1e−6 or less over 3 orbits of 60 T each.
 Covered by: `test_cr3bp`.
+
+### REQ-roche
+Rubble moon (`src/roche.c`): the break-up distance is within 2 % of the Roche estimate r (3M/m)^(1/3) for M/m = 1e6, 1e7, 1e8, scales as the cube root of M/m, starts at the near side, and a slowly lowered moon sheds its first boulder within 2 % of the limit.
+Covered by: `test_roche`.
+
+### REQ-assist
+Gravity assist (`src/assist.c`): the integrated flyby's turn angle, |Δv| and periapsis within 1 % of the hyperbola's for three impact parameters and three speeds, and the star-frame speed change within 1 % of 2 U·Δv on both sides.
+Covered by: `test_assist`.
+
+### REQ-decay
+Orbital decay (`src/decay.c`): each of the first 10 orbits from radii 1.05, 1.08 and 1.1 loses within 2 % of 2πBρa² at its mean radius, and without air the orbit keeps its radius within 1e-9.
+Covered by: `test_decay`.

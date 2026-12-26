@@ -13,6 +13,9 @@ Why the program is correct, from the repository alone: every law, numerical rule
 3. [The integrator, the frame and the screen](03-integrator.md) — the velocity Verlet step, why its energy error stays bounded, second-order accuracy, the path from a key press to the picture
 4. [The Ice Run: the rules of the game layer](04-ice-run.md) — legs and clearing, fuel as delta-v, the wobbling readout, the flare, tows, the pod, scenes
 5. [The rotating three-body laboratory](05-rotating-three-body.md) — barycentric units, L1–L5, Jacobi conservation, RK4, zero-velocity curves, the inertial frame, linear stability, libration periods, Routh's condition and the Hill radius
+6. [Tides and the Roche limit](06-tides.md) — the tidal stretch on a synchronously rotating rubble moon, the break-up distance $r(3M/m)^{1/3}$, a lowered moon shedding boulders into a ring
+7. [Gravity assist](07-gravity-assist.md) — the hyperbolic flyby in patched conics, the turn angle and periapsis from the impact parameter, Δv = 2v∞ sin(δ/2), the speed gained or lost in the star's frame
+8. [Orbital decay](08-orbital-decay.md) — a low orbit through an exponential atmosphere, the loss per orbit 2πBρa², the satellite that speeds up as it sinks
 
 ## How the pieces depend on each other
 
@@ -51,6 +54,9 @@ flowchart TD
     S18 --> S22
     S20 --> S22
     S21 --> S22
+    S34["S34 Hill radius"] --> S35["S35 Roche limit of a rubble moon"]
+    S07 --> S36["S36 gravity assist"]
+    S02 --> S37["S37 orbital decay"]
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -91,6 +97,9 @@ flowchart TD
 | S32 | L4/L5 libration: two periods | [5](05-rotating-three-body.md) | `figures/l4-libration.svg` | `src/cr3bp.c#cr3bp_mode_start`, `src/lagrange.c#lab_measured_period` | `tests/test_cr3bp.c#test_stability` |
 | S33 | Routh's condition for L4/L5 | [5](05-rotating-three-body.md) | `figures/l4-routh.svg` | `src/cr3bp.c#cr3bp_routh`, `src/lagrange.c#lab_measured_drift`, `src/lagrange.c#lab_set_mu` | `tests/test_cr3bp.c#test_stability`, `tests/test_cr3bp.c#test_lab_mu` |
 | S34 | Hill radius as the small-mass limit of L1/L2 | [5](05-rotating-three-body.md) | `figures/hill.svg` | `src/cr3bp.c#cr3bp_lagrange`, `src/lagrange.c#lab_value` | `tests/test_cr3bp.c#test_equilibria`, `tests/test_cr3bp.c#test_stability` |
+| S35 | Roche limit of a rubble moon $d = r(3M/m)^{1/3}$ | [6](06-tides.md) | `figures/roche-limit.svg`, `figures/roche-ring.svg` | `src/roche.c#roche_lift`, `src/roche.c#roche_breakup_distance`, `src/roche.c#roche_sim_init`, `src/roche.c#roche_sim_step`, `src/roche.c#roche_sim_released` | `tests/test_roche.c#test_breakup_matches_the_roche_estimate`, `tests/test_roche.c#test_lowered_moon_sheds_at_the_limit`, `tests/theory_figs.c#roche-1e8` |
+| S36 | Gravity assist: turn $\delta = 2\arctan(\mu/(bv_\infty^2))$, $\Delta v = 2v_\infty\sin(\delta/2)$ | [7](07-gravity-assist.md) | `figures/assist-turn.svg`, `figures/assist-gain.svg` | `src/assist.c#assist_flyby` | `tests/test_assist.c#test_turn_and_dv_follow_the_hyperbola`, `tests/test_assist.c#test_star_frame_speed_change`, `tests/theory_figs.c#assist-dv-b5` |
+| S37 | Orbital decay: $\Delta a = -2\pi B\rho(a)a^2$ per orbit | [8](08-orbital-decay.md) | `figures/decay-altitude.svg`, `figures/decay-loss.svg` | `src/decay.c#decay_density`, `src/decay.c#decay_run` | `tests/test_decay.c#test_loss_per_orbit_follows_the_estimate`, `tests/test_decay.c#test_no_air_no_decay`, `tests/theory_figs.c#decay-first-1.1` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S05, S10 and S14 are covered only that way: the orbital elements, the Match command and the order of the integrator are exercised by the story tests and the bench but have no assertion of their own. Turning them into assertions is a follow-up.
 
@@ -109,6 +118,6 @@ Two things the measurements made visible:
 
 ## Reading the source against this table
 
-Functions reviewed for this handbook: every declaration in `src/orbit.h`, `src/flight.h`, `src/voyage.h`, `src/render.h`, `src/svg.h` and `src/gif.h`; the static helpers `impulse` in `src/flight.c` and `elements`, `match_vector`, `open_scene`, `raise_banner`, `start_leg`, `clear_leg`, `tow` in `src/voyage.c`; `headless` in `src/main.c`; and the wrappers of `src/voyage_web.c`, which only forward to `voyage_init`, `voyage_tick`, `voyage_answer` and `voyage_value`. The bench's pilot (`tests/voyage_policy.h`) is test code, not a rule of the game, and is described in `docs/design.md`.
+Functions reviewed for this handbook: every declaration in `src/orbit.h`, `src/flight.h`, `src/voyage.h`, `src/render.h`, `src/svg.h` and `src/gif.h`; the static helpers `impulse` in `src/flight.c` and `elements`, `match_vector`, `open_scene`, `raise_banner`, `start_leg`, `clear_leg`, `tow` in `src/voyage.c`; `headless`, `roche_frame`, `roche_view`, `assist_frame`, `assist_view`, `decay_frame` and `decay_view` in `src/main.c` (these views only call the `roche_*`, `assist_*` and `decay_*` functions); the static helpers `pull`, `shift` and `rk4` in `src/assist.c` and `force`, `shift` in `src/decay.c`; the static helpers `valid`, `normal`, `max_lift`, `riding`, `accel`, `add` in `src/roche.c`; and the wrappers of `src/voyage_web.c`, which only forward to `voyage_init`, `voyage_tick`, `voyage_answer` and `voyage_value`. The bench's pilot (`tests/voyage_policy.h`) is test code, not a rule of the game, and is described in `docs/design.md`.
 
-S01–S22 document the original simulation and game. S23–S34 add the separate barycentric CR3BP experiment; the original `orbit.c` and `voyage.c` remain unchanged. `make theory-figs` also runs `make lagrange-plots` for the new figures and CSV tables.
+S01–S22 document the original simulation and game. S23–S34 add the separate barycentric CR3BP experiment, S35 the separate rubble-moon model of `src/roche.c`, S36 the separate flyby of `src/assist.c`, and S37 the separate decaying orbit of `src/decay.c`; the original `orbit.c` and `voyage.c` remain unchanged. `make theory-figs` also runs `make lagrange-plots` for the new figures and CSV tables.
