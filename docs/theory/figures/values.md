@@ -115,3 +115,25 @@ Units: lengths in L, times in T, with the star's GM = 1. The last column is the 
 | `decay-first-1.1` | loss between the first two node passes from radius 1.1 (theory 2 pi B rho a^2) | 5.14168e-05 | 5.14167e-05 | 2.23e-06 |
 | `decay-orbits-1.08` | orbits from radius 1.08 until the ground | 151 | 0 | 1.51e+02 |
 | `decay-worst-small` | largest relative error of the loss while it is below 0.002 per orbit | 0.000732404 | 0 | 7.32e-04 |
+| `eight-return` | largest difference from the initial state after one period, 4000 steps (limit 1e-6) | 3.90802e-08 | 0 | 3.91e-08 |
+| `eight-return-3` | the same after three periods | 1.14246e-07 | 0 | 1.14e-07 |
+| `eight-period` | time of closest return (theory: 6.32591398) | 6.325914012 | 6.325913980 | 5.06e-09 |
+| `eight-return-best` | largest difference from the initial state at that time | 7.57762e-10 | 0 | 7.58e-10 |
+| `eight-third` | largest difference between the state a third of a period later and the present state renumbered, at 13 times (limit 1e-6) | 2.59796e-08 | 0 | 2.60e-08 |
+| `eight-energy` | energy (theory: its initial value -1.287142) | -1.28714 | -1.28714 | 9.99e-15 |
+| `eight-energy-drift` | largest energy error in one period, 4080 steps (limit 1e-9) | 1.44804e-11 | 0 | 1.45e-11 |
+| `eight-angular-momentum` | angular momentum after one period (theory 0) | 1.06512e-15 | 0 | 1.07e-15 |
+| `eight-width` | half-width of the eight (no theory: measured) | 1.08102 | 1.08102 | 0.00e+00 |
+| `eight-height` | half-height of the eight (no theory: measured) | 0.358007 | 0.358007 | 0.00e+00 |
+| `eight-closest` | smallest distance between two bodies (no theory: measured) | 0.690527 | 0.690527 | 0.00e+00 |
+| `eight-order` | error at 500 steps / error at 1000 steps (theory 2^4) | 15.9663 | 16 | 2.11e-03 |
+| `eight-nudge-growth` | distance from the eight after 20 periods / after 1, nudge 1e-4 (theory: 20 if it grows in proportion to time; limit 30) | 21.1696 | 20 | 5.85e-02 |
+| `belt-band-2-1` | middle of the asteroids excited past 0.1 near 2:1 (theory (1/2)^(2/3)) | 0.634 | 0.629961 | 6.41e-03 |
+| `belt-peak-2-1` | starting radius of the most excited asteroid near 2:1 | 0.64 | 0.629961 | 1.59e-02 |
+| `belt-height-2-1` | its largest eccentricity (no theory: measured) | 0.200417 | 0.200417 | 0.00e+00 |
+| `belt-band-3-2` | middle of the asteroids excited past 0.1 near 3:2 (theory (2/3)^(2/3)) | 0.774 | 0.763143 | 1.42e-02 |
+| `belt-peak-3-2` | starting radius of the most excited asteroid near 3:2 | 0.782 | 0.763143 | 2.47e-02 |
+| `belt-quiet` | largest eccentricity of the asteroid starting at 0.55 (no theory: measured) | 0.00555397 | 0.00555397 | 0.00e+00 |
+| `belt-3-1` | largest eccentricity at 0.480, on 3:1 (theory: its neighbour at 0.470) | 0.00238264 | 0.00161398 | 4.76e-01 |
+| `belt-edge` | starting radius of the innermost lost asteroid (theory: Wisdom, 1 - 1.3 mu^(2/7)) | 0.804 | 0.819366 | 1.88e-02 |
+| `belt-width-mass` | asteroids excited near 2:1 by mass 0.003 / by mass 0.001, of 51 (no theory: measured) | 3.14286 | 3.14286 | 0.00e+00 |

@@ -11,7 +11,9 @@
       "framework": "CTest",
       "requirements": [
         "REQ-assist",
+        "REQ-belt",
         "REQ-decay",
+        "REQ-eight",
         "REQ-ice-run",
         "REQ-orbit-physics",
         "REQ-roche",

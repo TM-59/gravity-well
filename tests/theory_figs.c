@@ -3,7 +3,9 @@
  * same integrator (src/orbit.c), flight controller (src/flight.c) and story layer (src/voyage.c)
  * the program uses; nothing here changes them. */
 #include "../src/assist.h"
+#include "../src/belt.h"
 #include "../src/decay.h"
+#include "../src/eight.h"
 #include "../src/flight.h"
 #include "../src/orbit.h"
 #include "../src/roche.h"
@@ -1254,6 +1256,250 @@ static void fig_decay(void)
           "largest relative error of the loss while it is below 0.002 per orbit", worst, 0.0);
 }
 
+/* Distance from the initial state after `span`, in `steps` steps of the figure-eight model. */
+static double eight_return(double span, int steps)
+{
+    EightState start, s;
+    eight_start(&start);
+    s = start;
+    if (eight_advance(&s, span, steps) != 0) {
+        (void)fprintf(stderr, "figure-eight run failed\n");
+        exit(1);
+    }
+    return eight_gap(&s, 0, &start);
+}
+
+static void fig_eight(void)
+{
+    EightState start, s;
+    eight_start(&start);
+    s = start;
+    double width = 0.0, height = 0.0, closest = 10.0, drift = 0.0, third = 0.0;
+    double e0 = eight_energy(&start);
+    int n = 0;
+    for (int k = 0; k <= 240; k++, n++) {
+        xs[n] = (float)s.x[0][0];
+        ya[n] = (float)s.x[0][1];
+        width = fmax(width, fabs(s.x[0][0]));
+        height = fmax(height, fabs(s.x[0][1]));
+        for (int i = 0; i < EIGHT_BODIES; i++) {
+            int j = (i + 1) % EIGHT_BODIES;
+            closest = fmin(closest, hypot(s.x[j][0] - s.x[i][0], s.x[j][1] - s.x[i][1]));
+        }
+        drift = fmax(drift, fabs(eight_energy(&s) - e0));
+        if (k % 20 == 0) {
+            EightState later = s;
+            (void)eight_advance(&later, eight_period() / 3.0, 1333);
+            third = fmax(third, eight_gap(&s, 1, &later));
+        }
+        (void)eight_advance(&s, eight_period() / 240.0, 17);
+    }
+    Series so[] = {{"one body", ya, "#1f77b4"}};
+    plot("eight-orbit.svg", "The figure eight: the path of one of the three bodies", "x", "y", n,
+         so, 1);
+    value("eight-return",
+          "largest difference from the initial state after one period, 4000 steps (limit 1e-6)",
+          eight_return(eight_period(), 4000), 0.0);
+    value("eight-return-3", "the same after three periods",
+          eight_return(3.0 * eight_period(), 12000), 0.0);
+    /* The time of closest return, by golden section around the quoted period. */
+    const double golden = 0.5 * (sqrt(5.0) - 1.0);
+    double lo = eight_period() - 1e-6, hi = eight_period() + 1e-6;
+    double a = hi - golden * (hi - lo), b = lo + golden * (hi - lo);
+    double fa = eight_return(a, 8000), fb = eight_return(b, 8000);
+    while (hi - lo > 1e-11) {
+        if (fa < fb) {
+            hi = b;
+            b = a;
+            fb = fa;
+            a = hi - golden * (hi - lo);
+            fa = eight_return(a, 8000);
+        } else {
+            lo = a;
+            a = b;
+            fa = fb;
+            b = lo + golden * (hi - lo);
+            fb = eight_return(b, 8000);
+        }
+    }
+    (void)fprintf(values,
+                  "| `eight-period` | time of closest return (theory: 6.32591398) | %.9f | "
+                  "%.9f | %.2e |\n",
+                  0.5 * (lo + hi), eight_period(), fabs(0.5 * (lo + hi) / eight_period() - 1.0));
+    value("eight-return-best", "largest difference from the initial state at that time",
+          fmin(fa, fb), 0.0);
+    value("eight-third",
+          "largest difference between the state a third of a period later and the present state "
+          "renumbered, at 13 times (limit 1e-6)",
+          third, 0.0);
+    value("eight-energy", "energy (theory: its initial value -1.287142)", eight_energy(&s), e0);
+    value("eight-energy-drift", "largest energy error in one period, 4080 steps (limit 1e-9)",
+          drift, 0.0);
+    value("eight-angular-momentum", "angular momentum after one period (theory 0)",
+          eight_angular_momentum(&s), 0.0);
+    value("eight-width", "half-width of the eight (no theory: measured)", width, width);
+    value("eight-height", "half-height of the eight (no theory: measured)", height, height);
+    value("eight-closest", "smallest distance between two bodies (no theory: measured)", closest,
+          closest);
+
+    EightState reference = start;
+    (void)eight_advance(&reference, eight_period(), 64000);
+    n = 0;
+    double errors[9];
+    int steps = 125;
+    for (int k = 0; k < 9; k++, n++, steps *= 2) {
+        s = start;
+        (void)eight_advance(&s, eight_period(), steps);
+        errors[k] = eight_gap(&s, 0, &reference);
+        xs[n] = (float)log10((double)steps);
+        ya[n] = (float)log10(eight_gap(&s, 0, &start));
+        yb[n] = (float)log10(fmax(errors[k], 1e-16));
+    }
+    Series sc[] = {{"from the start", ya, "#1f77b4"}, {"from 64000 steps", yb, "#ff7f0e"}};
+    plot("eight-closure.svg", "State after one period against the number of steps",
+         "log10 steps per period", "log10 largest difference", n, sc, 2);
+    value("eight-order", "error at 500 steps / error at 1000 steps (theory 2^4)",
+          errors[2] / errors[3], 16.0);
+
+    const double nudges[2] = {1e-4, 1e-3};
+    float *ys[2] = {ya, yb};
+    double first = 0.0, last = 0.0;
+    for (int m = 0; m < 2; m++) {
+        EightState exact = start, nudged = start;
+        nudged.v[2][0] *= 1.0 + nudges[m];
+        nudged.v[2][1] *= 1.0 + nudges[m];
+        n = 0;
+        for (int period = 1; period <= 20; period++, n++) {
+            (void)eight_advance(&exact, eight_period(), 4000);
+            (void)eight_advance(&nudged, eight_period(), 4000);
+            double gap = eight_gap(&exact, 0, &nudged);
+            xs[n] = (float)period;
+            ys[m][n] = (float)(gap / nudges[m]);
+            if (m == 0 && period == 1) {
+                first = gap;
+            }
+            if (m == 0) {
+                last = gap;
+            }
+        }
+    }
+    Series sn[] = {{"nudge 1e-4", ya, "#1f77b4"}, {"nudge 1e-3", yb, "#ff7f0e"}};
+    plot("eight-nudge.svg", "A nudged eight drifts from the exact one in proportion to time",
+         "periods", "distance from the eight / nudge", n, sn, 2);
+    value("eight-nudge-growth",
+          "distance from the eight after 20 periods / after 1, nudge 1e-4 (theory: 20 if it grows "
+          "in proportion to time; limit 30)",
+          last / first, 20.0);
+}
+
+/* The largest eccentricity an asteroid reaches, 0.5 for one that is lost (for the plots). */
+static double belt_stir(const BeltSpec *spec, double a, int index)
+{
+    BeltFate fate = {0.0, 0.0, 0.0, 1};
+    if (belt_run(spec, (BeltStart){a, 2.4 * index}, &fate) != 0) {
+        (void)fprintf(stderr, "belt run failed\n");
+        exit(1);
+    }
+    return fate.lost ? 0.5 : fmin(fate.e_max, 0.5);
+}
+
+/* The asteroids between two radii that were excited past 0.1: their middle and the place of the
+ * strongest. */
+typedef struct {
+    double centre;
+    double peak;
+    double height;
+    int count;
+} BeltBand;
+
+/* A row of asteroids: where each started and how far it was stirred. */
+typedef struct {
+    const float *radius;
+    const float *stir;
+    int count;
+} BeltRow;
+
+static BeltBand belt_band(BeltRow row, const double range[2])
+{
+    BeltBand band = {0.0, 0.0, 0.0, 0};
+    for (int i = 0; i < row.count; i++) {
+        if (row.radius[i] < range[0] || row.radius[i] > range[1]) {
+            continue;
+        }
+        if (row.stir[i] > 0.1) {
+            band.centre += row.radius[i];
+            band.count++;
+        }
+        if (row.stir[i] > band.height) {
+            band.height = row.stir[i];
+            band.peak = row.radius[i];
+        }
+    }
+    band.centre = band.count ? band.centre / band.count : 0.0;
+    return band;
+}
+
+static void fig_belt(void)
+{
+    const BeltSpec jupiter = {1e-3, 500, 400};
+    const double near21[2] = {0.59, 0.67}, near32[2] = {0.72, 0.80};
+    int n = 0;
+    double edge = 0.0;
+    for (int i = 0; i <= 250; i++, n++) {
+        double a = 0.35 + 0.002 * i;
+        xs[n] = (float)a;
+        ya[n] = (float)belt_stir(&jupiter, a, i);
+        if (edge == 0.0 && ya[n] >= 0.5f) {
+            edge = a;
+        }
+    }
+    Series se[] = {{"mass 0.001", ya, "#1f77b4"}};
+    plot("belt-eccentricity.svg",
+         "Largest eccentricity in 500 planet periods (0.5: the asteroid was lost)",
+         "starting radius / planet's distance", "largest eccentricity", n, se, 1);
+    const BeltRow row = {xs, ya, n};
+    BeltBand two = belt_band(row, near21), three = belt_band(row, near32);
+    value("belt-band-2-1", "middle of the asteroids excited past 0.1 near 2:1 (theory (1/2)^(2/3))",
+          two.centre, belt_resonance(2, 1));
+    value("belt-peak-2-1", "starting radius of the most excited asteroid near 2:1", two.peak,
+          belt_resonance(2, 1));
+    value("belt-height-2-1", "its largest eccentricity (no theory: measured)", two.height,
+          two.height);
+    value("belt-band-3-2", "middle of the asteroids excited past 0.1 near 3:2 (theory (2/3)^(2/3))",
+          three.centre, belt_resonance(3, 2));
+    value("belt-peak-3-2", "starting radius of the most excited asteroid near 3:2", three.peak,
+          belt_resonance(3, 2));
+    value("belt-quiet",
+          "largest eccentricity of the asteroid starting at 0.55 (no theory: measured)", ya[100],
+          ya[100]);
+    value("belt-3-1", "largest eccentricity at 0.480, on 3:1 (theory: its neighbour at 0.470)",
+          ya[65], ya[60]);
+    value("belt-edge",
+          "starting radius of the innermost lost asteroid (theory: Wisdom, 1 - 1.3 mu^(2/7))", edge,
+          1.0 - 1.3 * pow(1e-3, 2.0 / 7.0));
+
+    const double masses[3] = {3e-4, 1e-3, 3e-3};
+    float *ys[3] = {ya, yb, yc};
+    int counts[3] = {0, 0, 0};
+    for (int m = 0; m < 3; m++) {
+        const BeltSpec spec = {masses[m], 200, 400};
+        n = 0;
+        for (int i = 0; i <= 50; i++, n++) {
+            xs[n] = (float)(0.58 + 0.002 * i);
+            ys[m][n] = (float)belt_stir(&spec, 0.58 + 0.002 * i, i);
+        }
+        counts[m] = belt_band((BeltRow){xs, ys[m], n}, near21).count;
+    }
+    Series sm[] = {{"mass 0.0003", ya, "#2ca02c"},
+                   {"mass 0.001", yb, "#1f77b4"},
+                   {"mass 0.003", yc, "#d62728"}};
+    plot("belt-mass.svg", "Near the 2:1 resonance (0.630): a heavier planet stirs a wider band",
+         "starting radius / planet's distance", "largest eccentricity", n, sm, 3);
+    value("belt-width-mass",
+          "asteroids excited near 2:1 by mass 0.003 / by mass 0.001, of 51 (no theory: measured)",
+          (double)counts[2] / counts[1], (double)counts[2] / counts[1]);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1289,6 +1535,8 @@ int main(int argc, char **argv)
     fig_roche();
     fig_assist();
     fig_decay();
+    fig_eight();
+    fig_belt();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;
