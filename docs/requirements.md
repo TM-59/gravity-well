@@ -89,3 +89,7 @@ Covered by: `test_decay`.
 ### REQ-eight
 The figure-eight orbit (`src/eight.c`): from Simó's initial condition the three equal masses return within 1e-6 of their initial state after one period 6.32591398 and after three, the state a third of a period later is the present state with the bodies renumbered within 1e-6 at twelve times, the energy holds within 1e-9 and the angular momentum, total momentum and centre of mass within 1e-12, the scheme is fourth-order, and a nudge of one part in 10⁴ leaves the stars on the eight for twenty periods.
 Covered by: `test_eight`.
+
+### REQ-belt
+Orbital resonance (`src/belt.c`): the resonance radii (q/p)^(2/3) within 1e-6 and within 0.01 au of the Kirkwood gaps for Jupiter; in the circular restricted three-body problem the asteroids excited past eccentricity 0.1 in 100 planet periods are centred within 2 % of the 2:1 radius and 3 % of the 3:2 radius, asteroids between resonances stay below 0.03, a heavier planet excites a wider band, and the belt beyond 0.86 is lost.
+Covered by: `test_belt`.
