@@ -1,8 +1,8 @@
 {
- "note": "BGM の生成計画(gravity-well M63 #34、親 project-context#598)。caption は音の特徴だけ(曲名・作者・作品名を書かない。musical-notation-translator の docs/copyright-policy.md)。どの場面も文字か計器を読むので全部器楽。soft の曲のループは bars × 4 × 60 / bpm ≥ 16 秒(orbit 30.0・story 24.8・quay 23.2 秒)。 候補は Colab の GPU で作る(local-llm-ops #260、python -m tools.colab bgm)、落ちる先は scripts/bgm_gen.py(手元の CPU)。scripts/bgm_bake.py が門・ループの切り出し・書き出し(web/bgm/)。",
+ "note": "BGM generation plan (gravity-well M63 #34). Captions describe only the sound (no song, composer or work names, under the owner's copyright policy). Every scene reads text or instruments, so all tracks are instrumental. Soft loops satisfy bars × 4 × 60 / bpm ≥ 16 s (orbit 30.0, story 24.8, quay 23.2 s). Candidates are made on a Colab GPU with the owner's private tooling; the fallback is scripts/bgm_gen.py (local CPU). scripts/bgm_bake.py runs the gate, cuts the loops and exports them (web/bgm/).",
  "engine": "ACE-Step/Ace-Step1.5:acestep-v15-turbo",
  "steps": 8,
- "note_loop": "ループは生成の長さより十分短く取り、継ぎ目の始点を探す余地を残す。soft の曲は継ぎ目を 2 秒重ね、長さを 1 小節ずつ縮めて 16 秒以上で継ぎ目の音色の跳びが最小の物を採る。pulse は 0.12 秒(拍がずれない)。",
+ "note_loop": "Loops are taken well shorter than the generated length to leave room to search for the seam start. Soft tracks overlap the seam by 2 s, shrink the length one bar at a time, and take the one of 16 s or more with the smallest seam timbre jump. Pulse uses 0.12 s (the beat does not slip).",
  "seeds": [
   921,
   922,
@@ -11,10 +11,10 @@
   925,
   926
  ],
- "note_seeds": "seed は 1 場面 6 本。他の作品と同じ caption・seed を使わない(既存の plan.json の seed 11〜876 と別の 921〜926)。",
+ "note_seeds": "6 seeds per scene. No caption or seed is shared with other works (921 to 926, apart from seeds 11 to 876 in the existing plan.json files).",
  "scenes": {
   "orbit": {
-   "role": "基調(入口・手動航行・Hohmann の実演)",
+   "role": "base (entrance, manual flight, the Hohmann demo)",
    "loop": true,
    "bpm": 64,
    "key": "E major",
@@ -28,7 +28,7 @@
    ]
   },
   "voyage": {
-   "role": "戦闘の役(The Ice Run の 5 区間を燃料と時間で飛ぶ間)",
+   "role": "battle role (while flying the 5 hops of The Ice Run on fuel and time)",
    "loop": true,
    "bpm": 110,
    "key": "B minor",
@@ -43,7 +43,7 @@
    ]
   },
   "story": {
-   "role": "物語(The Ice Run の場面。重い場面 flare・ilse・silence と一時停止は 0.4 倍)",
+   "role": "story (The Ice Run scenes; 0.4x in the heavy scenes flare, ilse, silence and while paused)",
    "loop": true,
    "bpm": 58,
    "key": "E major",
@@ -57,7 +57,7 @@
    ]
   },
   "quay": {
-   "role": "結末(Lamp Quay に着いた後の場面)",
+   "role": "ending (the scene after arriving at Lamp Quay)",
    "loop": true,
    "bpm": 62,
    "key": "A major",
@@ -71,5 +71,5 @@
    ]
   }
  },
- "note_voyage": "voyage は c0・c1 の 12 本で門の通過が 2 本だけで、採れた候補は 1 周 35 秒の前半約 16 秒が薄い(打楽器と低い帯が無い。中央値から 12 dB までは落ちないので門は通る)。戦闘の役はすぐ戦闘と分かる必要があるので、頭から終わりまで拍が続くよう指示した c2・c3 を同じ seed で 12 本足した(2 回目の確保)。"
+ "note_voyage": "For voyage, only 2 of the 12 takes of c0 and c1 passed the gate, and the usable candidate is thin in the first 16 s or so of its 35 s loop (no percussion or low band; it never drops 12 dB below the median, so it passes the gate). The battle role must sound like a battle at once, so 12 more takes of c2 and c3, asking for a beat from start to end, were added with the same seeds (the second allocation)."
 }

@@ -1,75 +1,75 @@
-# 要件
+# Requirements
 
-コード・テスト・bench の出力から起こした要件。数値は `src/`・`tests/`・`docs/narrative/` と遊べる門の実測による。
+Requirements derived from the code, tests and bench output. The numbers come from `src/`, `tests/`, `docs/narrative/` and measurements of the playability gate.
 
-## 誰が・どんな場面で・何を楽しむか
+## Who, when, and what they enjoy
 
-- 軌道力学に興味がある人が、短い時間で「少しの噴射で行き先が大きく変わる」ことを手で確かめる。
-- The Ice Run(5区間・1回およそ40 T)では、燃料という限られた資源で円軌道から円軌道へ移る判断と、
-  内側の港に残る Ilse との別れの物語を一緒に体験する。
-- 手動航行(月との会合)と Hohmann 遷移の実演は、物語なしで物理を観察するためのモード。
+- Someone interested in orbital mechanics checks by hand, in a short time, that "a small burn changes where you end up a lot".
+- In The Ice Run (5 hops, about 40 T per run), they experience both the decisions of moving from one circular orbit to another with fuel as a limited resource
+  and the story of parting with Ilse, who stays at the inner port.
+- Manual flight (rendezvous with the moon) and the Hohmann transfer demo are modes for observing the physics without a story.
 
-## 対応端末と入力
+## Supported devices and input
 
-| 端末 | 入力 | 内容 |
+| Device | Input | Details |
 |---|---|---|
-| PC | キーボード | 手動航行 A/D(回転)・W(噴射)。The Ice Run W(Raise)・S(Lower)・M か Space(Match)。P で一時停止 |
-| PC | マウス | 画面のボタンを押し続ける(Pointer Events) |
-| スマートフォン | タッチのみ | 観測画面の「Start the ice run」、場面の選択肢、Raise/Lower/Match のボタンを押し続ける |
+| PC | keyboard | manual flight A/D (turn), W (burn). The Ice Run W (Raise), S (Lower), M or Space (Match). P pauses |
+| PC | mouse | hold the on-screen buttons (Pointer Events) |
+| Smartphone | touch only | "Start the ice run" on the observation screen, the scene choices, holding the Raise/Lower/Match buttons |
 
-キーボードが無くても全モードを始めて、最後まで航行できる。保存機能・音・サーバー API は無い。
+Every mode can be started and flown to the end without a keyboard. There is no saving, sound or server API.
 
-## 受入条件
+## Acceptance criteria
 
-### 物理と物語(`make test` / `make bench` / `make story-check`)
+### Physics and story (`make test` / `make bench` / `make story-check`)
 
-- 軌道・保存則・GIF 往復・手動航行の一致・Hohmann の2噴射(第1噴射 Δv=0.154706、Web 実演の最終半径 2.000127)。
-- The Ice Run の場面順 dock → route → beacon → flare → ilse → silence → quay(12 seed)と両方の結末に届くこと。
-- 物語の数値(`[mech]`)、重い場面の静けさ(`[quiet]` flare・ilse・silence)、2つの選択の得と損(`[choice]`)。
-- `docs/narrative/` の行が Debian 13 の再実行とバイト一致すること。
+- Orbit, conservation laws, GIF round trip, manual flight matching, the 2 Hohmann burns (first burn Δv=0.154706, final radius of the web demo 2.000127).
+- The Ice Run's scene order dock → route → beacon → flare → ilse → silence → quay (12 seeds), reaching both endings.
+- Story numbers (`[mech]`), the quiet of heavy scenes (`[quiet]` flare, ilse, silence), the gains and costs of the 2 choices (`[choice]`).
+- The rows in `docs/narrative/` match a re-run on Debian 13 byte for byte.
 
-### 遊べる門(iPhone 相当の縦 375×812・横 812×375・DPR 3・タッチのみ)
+### Playability gate (iPhone-like portrait 375×812 and landscape 812×375, DPR 3, touch only)
 
-| 項目 | 条件 |
+| Item | Condition |
 |---|---|
-| ① 読み込み | canvas か本文が出る |
-| ② タップで進行 | 最初の目標(The Ice Run の最初の会話を閉じて出港)に 25 秒以内 |
-| ③ console error | 縦・横とも 0 |
-| ④ 文字 | 描画される文字はすべて 14 CSS px 以上(canvas の目盛り・凡例・脚注を含む) |
-| ⑤ タップ対象 | すべて 44×44 CSS px 以上 |
-| ⑥ 縦横 | 横はみ出し 0、観測画面が画面の 50% 以上 |
-| ⑦ 向き | 対象外。操作は軌道の増速・減速で、画面上の上下左右へ動かす操作ではない |
+| ① Loading | the canvas or the text appears |
+| ② Tap to progress | the first goal (closing the first conversation of The Ice Run and leaving port) within 25 s |
+| ③ console error | 0 in both portrait and landscape |
+| ④ Text | all drawn text is 14 CSS px or more (including the canvas scales, legends and footnotes) |
+| ⑤ Tap targets | all 44×44 CSS px or more |
+| ⑥ Portrait and landscape | 0 horizontal overflow, the observation screen covers 50% or more of the screen |
+| ⑦ Orientation | not applicable. The controls speed up or slow down the orbit; they do not move up, down, left or right on screen |
 
-### 品質台帳
+### Quality ledger
 
-配信先の品質基準のうち、人の確認が要る項目(文字・ボタンの読みやすさの目視など)は門の ○ で代えない。
+Items of the distribution platform's quality criteria that need a person's check (such as visually checking how readable text and buttons are) are not replaced by a ○ from the gate.
 
-### M2: 回転座標系の観測室
+### M2: the rotating-frame observatory
 
-- 重心・主星間隔1・全GM1の制限三体問題を別モードで実装し、既存の固定星モデルと物語の出力を保持する。
-- L1〜L3は独立した根との位置差1e−6以下、L4/L5は正三角形と照合する。
-- 3軌道各60 Tの全ステップでヤコビ定数の誤差1e−6以下。ゼロ速度曲線・禁制領域・軌道・C誤差を描く。
-- 端末CSV/SVGとブラウザーWASMが同じC計算を使う。比較用Cを実軌道のCと区別する。
-- PC/タッチ縦横で開始・L1/L4切替・一時停止・リセット・比較選択・戻るを操作でき、文字14px/操作44px以上。
-- `make test`、`make lagrange-plots`、`make theory-check`、`make smoke`で検証し、新規理論12文すべてに図を持つ。質量比スライダー(0.001〜0.5)、回転系/慣性系の切替、L4/L5 の線形安定性(Routh の限界)と L1〜L3 の不安定を C で計算し表示する。
+- Implement the restricted three-body problem with the barycentre, primary separation 1 and total GM 1 as a separate mode, keeping the existing fixed-star model and the story outputs.
+- L1 to L3 are within 1e−6 in position of independent roots, and L4/L5 are checked against the equilateral triangle.
+- The error of the Jacobi constant is 1e−6 or less at every step of 3 orbits of 60 T each. Draw the zero-velocity curves, the forbidden region, the orbit and the C error.
+- The terminal CSV/SVG and the browser WASM use the same C computation. The comparison C is distinguished from the C of the real orbit.
+- On PC and touch, in portrait and landscape, start, L1/L4 switching, pause, reset, choosing the comparison and going back can be operated, with text at 14px or more and controls at 44px or more.
+- Verified with `make test`, `make lagrange-plots`, `make theory-check` and `make smoke`, and every one of the 12 new theory statements has a figure. The mass ratio slider (0.001 to 0.5), switching between the rotating and inertial frames, the linear stability of L4/L5 (Routh's limit) and the instability of L1 to L3 are computed in C and shown.
 
-## 未検証
+## Unverified
 
-人間の初見試遊、実スマートフォン(Safari)、各ブラウザー、実 GPU は未検証。公開配信はしていない。
+A person's first play, real smartphones (Safari), each browser and real GPUs are unverified. It has not been published.
 
-## 要件 ID とテストの対応(M61)
+## Requirement IDs and tests (M61)
 
-`make check` の trace は、下の ID を名前に持つ CTest の testcase(`tests/ctest/CMakeLists.txt`)だけを集める。
-対応は名前の宣言で、要件を満たすことの意味的な証明ではない。基準は上の「受入条件」。
+The trace in `make check` collects only the CTest testcases (`tests/ctest/CMakeLists.txt`) whose names carry the IDs below.
+The links are declared by name and are not a semantic proof that the requirement holds. The criteria are the "Acceptance criteria" above.
 
 ### REQ-orbit-physics
-軌道・保存則・手動航行の一致・Hohmann の 2 噴射(第 1 噴射 Δv=0.154706、Web 実演の最終半径 2.000127)。
-対応: `test_orbit`・`test_flight`。
+Orbit, conservation laws, manual flight matching, the 2 Hohmann burns (first burn Δv=0.154706, final radius of the web demo 2.000127).
+Covered by: `test_orbit`, `test_flight`.
 
 ### REQ-ice-run
-The Ice Run の場面順・物語の数値・重い場面の静けさ・2 つの選択の得と損、`docs/narrative/` の代表行のバイト一致。
-対応: `test_voyage`・`story_bench --check`。
+The Ice Run's scene order, story numbers, the quiet of heavy scenes, the gains and costs of the 2 choices, and the byte-for-byte match of the representative rows in `docs/narrative/`.
+Covered by: `test_voyage`, `story_bench --check`.
 
 ### REQ-rotating-frame
-制限三体問題: L1〜L3 が独立した根と 1e−6 以内、L4/L5 が正三角形、3 軌道各 60 T でヤコビ定数の誤差 1e−6 以下。
-対応: `test_cr3bp`。
+Restricted three-body problem: L1 to L3 within 1e−6 of independent roots, L4/L5 an equilateral triangle, and the error of the Jacobi constant 1e−6 or less over 3 orbits of 60 T each.
+Covered by: `test_cr3bp`.
