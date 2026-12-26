@@ -100,8 +100,8 @@ plots: gravity-well
 	head -c6 docs/demo.gif | grep -q GIF89a
 
 # Regenerates the plotted figures and the measured-values table of docs/theory (one command).
-theory_figs: $(VOYAGE) src/flight.c src/svg.c tests/theory_figs.c $(VOYAGE_H) src/flight.h src/svg.h
-	$(CC) $(CFLAGS) -o $@ $(VOYAGE) src/flight.c src/svg.c tests/theory_figs.c $(LDLIBS)
+theory_figs: $(VOYAGE) src/flight.c src/svg.c src/roche.c tests/theory_figs.c $(VOYAGE_H) src/flight.h src/svg.h src/roche.h
+	$(CC) $(CFLAGS) -o $@ $(VOYAGE) src/flight.c src/svg.c src/roche.c tests/theory_figs.c $(LDLIBS)
 
 theory-figs: theory_figs
 	mkdir -p docs/theory/figures
