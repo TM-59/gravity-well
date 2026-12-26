@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include "assist.h"
+#include "belt.h"
 #include "decay.h"
 #include "eight.h"
 #include "gif.h"
@@ -662,10 +663,122 @@ static int eight_view(void)
     }
 }
 
+#define BELT_COLS 64
+#define BELT_ROWS 10
+#define BELT_FIRST 0.36 /* starting radius of the first asteroid; the last is at 0.864 */
+#define BELT_STEP 0.008
+
+/* One frame of the belt view: 64 asteroids from 0.36 to 0.864 of the planet's distance, each
+ * followed for `periods` planet periods; a column shows the largest eccentricity it reached
+ * (one row per 0.04, x when it was lost), the row below which asteroids are still on quiet
+ * orbits, and the last row where the resonances are. */
+static void belt_frame(double mu, int periods, const char *eol)
+{
+    const BeltSpec spec = {mu, periods, 400};
+    const int marks[5][2] = {{3, 1}, {5, 2}, {2, 1}, {5, 3}, {3, 2}};
+    double height[BELT_COLS];
+    int lost[BELT_COLS], quiet = 0;
+    for (int c = 0; c < BELT_COLS; c++) {
+        BeltFate fate = {0.0, 0.0, 0.0, 1};
+        (void)belt_run(&spec, (BeltStart){BELT_FIRST + BELT_STEP * c, 2.4 * c}, &fate);
+        height[c] = fate.e_max;
+        lost[c] = fate.lost;
+        quiet += !fate.lost && fate.e_max <= 0.1;
+    }
+    char line[BELT_COLS + 1];
+    line[BELT_COLS] = '\0';
+    for (int r = BELT_ROWS; r >= 1; r--) {
+        for (int c = 0; c < BELT_COLS; c++) {
+            char mark = ' ';
+            if (lost[c]) {
+                mark = 'x';
+            } else if (height[c] >= 0.04 * r - 0.02) {
+                mark = '#';
+            }
+            line[c] = mark;
+        }
+        printf(" %s  e %.2f%s", line, 0.04 * r, eol);
+    }
+    for (int c = 0; c < BELT_COLS; c++) {
+        line[c] = !lost[c] && height[c] <= 0.1 ? 'o' : ' ';
+    }
+    printf(" %s  left%s", line, eol);
+    memset(line, '-', BELT_COLS);
+    for (int k = 0; k < 5; k++) {
+        int c = (int)lround((belt_resonance(marks[k][0], marks[k][1]) - BELT_FIRST) / BELT_STEP);
+        if (c >= 0 && c < BELT_COLS) {
+            line[c] = '^';
+        }
+    }
+    printf(" %s  ^ 3:1 5:2 2:1 5:3 3:2%s", line, eol);
+    printf("planet mass %.5f   %d planet periods   %d of %d asteroids left on quiet orbits%s", mu,
+           periods, quiet, BELT_COLS, eol);
+}
+
+/* Orbital resonance (handbook S39): scatter asteroids inside a planet's orbit and see where
+ * their orbits are stirred. Without a terminal it prints a planet of mass 0.001 after 100
+ * periods. */
+static int belt_view(void)
+{
+    int mass = 3, time = 2; /* mass 0.000125 * 2^mass, periods 25 * 2^time */
+    if (!isatty(STDIN_FILENO)) {
+        belt_frame(1e-3, 100, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    struct timespec tick = {0, 50 * 1000000L};
+    int drawn = 0;
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'm' && mass < 6) {
+                mass++;
+                drawn = 0;
+            }
+            if (c == 'n' && mass > 0) {
+                mass--;
+                drawn = 0;
+            }
+            if (c == 't' && time < 4) {
+                time++;
+                drawn = 0;
+            }
+            if (c == 'r' && time > 0) {
+                time--;
+                drawn = 0;
+            }
+        }
+        if (!drawn) {
+            (void)fputs("\033[H", stdout);
+            belt_frame(0.000125 * pow(2.0, mass), (int)lround(25.0 * pow(2.0, time)), "\033[K\n");
+            puts("m/n heavier / lighter planet  t/r longer / shorter time  q quit\033[K");
+            (void)fflush(stdout);
+            drawn = 1;
+        }
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--lagrange") == 0) {
         return lagrange_output(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--belt") == 0) {
+        return belt_view();
     }
     if (argc > 1 && strcmp(argv[1], "--eight") == 0) {
         return eight_view();

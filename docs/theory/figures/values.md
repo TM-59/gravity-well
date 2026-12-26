@@ -128,3 +128,12 @@ Units: lengths in L, times in T, with the star's GM = 1. The last column is the 
 | `eight-closest` | smallest distance between two bodies (no theory: measured) | 0.690527 | 0.690527 | 0.00e+00 |
 | `eight-order` | error at 500 steps / error at 1000 steps (theory 2^4) | 15.9663 | 16 | 2.11e-03 |
 | `eight-nudge-growth` | distance from the eight after 20 periods / after 1, nudge 1e-4 (theory: 20 if it grows in proportion to time; limit 30) | 21.1696 | 20 | 5.85e-02 |
+| `belt-band-2-1` | middle of the asteroids excited past 0.1 near 2:1 (theory (1/2)^(2/3)) | 0.634 | 0.629961 | 6.41e-03 |
+| `belt-peak-2-1` | starting radius of the most excited asteroid near 2:1 | 0.64 | 0.629961 | 1.59e-02 |
+| `belt-height-2-1` | its largest eccentricity (no theory: measured) | 0.200417 | 0.200417 | 0.00e+00 |
+| `belt-band-3-2` | middle of the asteroids excited past 0.1 near 3:2 (theory (2/3)^(2/3)) | 0.774 | 0.763143 | 1.42e-02 |
+| `belt-peak-3-2` | starting radius of the most excited asteroid near 3:2 | 0.782 | 0.763143 | 2.47e-02 |
+| `belt-quiet` | largest eccentricity of the asteroid starting at 0.55 (no theory: measured) | 0.00555397 | 0.00555397 | 0.00e+00 |
+| `belt-3-1` | largest eccentricity at 0.480, on 3:1 (theory: its neighbour at 0.470) | 0.00238264 | 0.00161398 | 4.76e-01 |
+| `belt-edge` | starting radius of the innermost lost asteroid (theory: Wisdom, 1 - 1.3 mu^(2/7)) | 0.804 | 0.819366 | 1.88e-02 |
+| `belt-width-mass` | asteroids excited near 2:1 by mass 0.003 / by mass 0.001, of 51 (no theory: measured) | 3.14286 | 3.14286 | 0.00e+00 |
