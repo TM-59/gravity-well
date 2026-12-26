@@ -2,6 +2,7 @@
  * (docs/theory/figures/values.md). Run with `make theory-figs`. Each figure is produced by the
  * same integrator (src/orbit.c), flight controller (src/flight.c) and story layer (src/voyage.c)
  * the program uses; nothing here changes them. */
+#include "../src/assist.h"
 #include "../src/flight.h"
 #include "../src/orbit.h"
 #include "../src/roche.h"
@@ -1156,6 +1157,50 @@ static void fig_roche(void)
          3);
 }
 
+/* S36: gravity assist, the integrated flyby against the hyperbola's turn and the star-frame
+ * speed change. */
+static void fig_assist(void)
+{
+    int n = 0;
+    for (int i = 0; i <= 40; i++, n++) {
+        double b = pow(10.0, -0.5 + 0.05 * i); /* b v_inf^2 / mu from 0.32 to 32, v_inf = 1 */
+        AssistResult r = assist_flyby((AssistSpec){1.0, b, 1.0, 0.0, 0.0});
+        xs[n] = (float)log10(b);
+        ya[n] = (float)(r.turn * 180.0 / PI);
+        yb[n] = (float)(2.0 * atan(1.0 / b) * 180.0 / PI);
+    }
+    Series st[] = {{"assist_flyby", ya, "#1f77b4"}, {"2 atan(mu / (b v^2))", yb, "#d62728"}};
+    plot("assist-turn.svg", "Flyby turn angle against impact parameter (v_inf = 1)",
+         "log10 of b v_inf^2 / mu", "turn [deg]", n, st, 2);
+    n = 0;
+    for (int i = -20; i <= 20; i++) {
+        if (i == 0) {
+            continue;
+        }
+        double b = 0.5 * i;
+        AssistResult r = assist_flyby((AssistSpec){1.0, b, 1.0, 0.0, 1.0});
+        double turn = 2.0 * atan(1.0 / fabs(b)), side = b > 0.0 ? 1.0 : -1.0;
+        double dvy = -side * sin(turn);
+        xs[n] = (float)b;
+        ya[n] = (float)(r.speed_out * r.speed_out - r.speed_in * r.speed_in);
+        yb[n] = (float)(2.0 * dvy);
+        n++;
+    }
+    Series sg[] = {{"v_out^2 - v_in^2, integrated", ya, "#1f77b4"}, {"2 U . dv", yb, "#d62728"}};
+    plot("assist-gain.svg", "Star-frame speed change, planet at U = 1 across the approach",
+         "impact parameter b (negative: behind the planet)", "change of v^2", n, sg, 2);
+    AssistResult r5 = assist_flyby((AssistSpec){1.0, 5.0, 1.0, 0.0, 0.0});
+    double t5 = 2.0 * atan(0.2);
+    value("assist-turn-b5", "turn angle, b = 5, v_inf = 1 [rad] (theory 2 atan(1/5))", r5.turn, t5);
+    value("assist-dv-b5", "size of dv, b = 5, v_inf = 1 (theory 2 sin(delta/2))", r5.dv,
+          2.0 * sin(0.5 * t5));
+    value("assist-rp-b5", "periapsis, b = 5, v_inf = 1 (theory sqrt(26) - 1)", r5.periapsis,
+          sqrt(26.0) - 1.0);
+    AssistResult g = assist_flyby((AssistSpec){1.0, -3.0, 1.0, 0.0, 1.0});
+    value("assist-gain", "star-frame speed after a pass behind the planet, b = -3, U = 1",
+          g.speed_out, 0.0);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1189,6 +1234,7 @@ int main(int argc, char **argv)
     fig_tow();
     val_runs();
     fig_roche();
+    fig_assist();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;

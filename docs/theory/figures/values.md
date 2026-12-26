@@ -108,3 +108,7 @@ Units: lengths in L, times in T, with the star's GM = 1. The last column is the 
 | `roche-first-sim` | orbit radius / roche_breakup_distance when the lowered moon sheds its first boulder (theory 1) | 1 | 1 | 5.45e-14 |
 | `roche-shed` | share of the 48 boulders shed after 4000 time units at 0.85 limits | 0.458333 | 0 | 4.58e-01 |
 | `roche-spread` | angular extent of the shed boulders around the planet / 2 pi after 4000 time units | 0.708766 | 0 | 7.09e-01 |
+| `assist-turn-b5` | turn angle, b = 5, v_inf = 1 [rad] (theory 2 atan(1/5)) | 0.394783 | 0.394791 | 1.95e-05 |
+| `assist-dv-b5` | size of dv, b = 5, v_inf = 1 (theory 2 sin(delta/2)) | 0.392233 | 0.392232 | 7.55e-07 |
+| `assist-rp-b5` | periapsis, b = 5, v_inf = 1 (theory sqrt(26) - 1) | 4.09912 | 4.09902 | 2.43e-05 |
+| `assist-gain` | star-frame speed after a pass behind the planet, b = -3, U = 1 | 1.78888 | 0 | 1.79e+00 |
