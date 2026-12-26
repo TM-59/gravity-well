@@ -24,7 +24,7 @@ a browser observation screen that runs the same C computation with Emscripten.
   The web build uses Emscripten and the captures use Playwright. Python is 3.14. `make -j` is at most 4.
 - The theory handbook is `docs/theory/`. `make theory-figs` regenerates the figures and the table of measured values from `tests/theory_figs.c` and `./gravity-well --lagrange` (page 5), and `make theory-check`
   fails on gaps in the coverage table (statement → page → figure → function → test), broken links, vanished function names and public functions not listed. When adding a law or rule, add its page, figure and table row in the same PR.
-  Keep the "37 statements" in the README equal to the number of rows in the table.
+  Keep the "38 statements" in the README equal to the number of rows in the table.
 - CI runs only light PR unit tests (`make test` and `make plots` inside `docker build .`). Browser captures and the web build are done locally.
 - The game itself has no randomness. The seeds of the bench autopilot are made by subSeed (splitmix64) in `tests/voyage_policy.h`.
 - Real screenshots are in `docs/images/`. The artwork is in `assets/art/`, and the decisions and prompts in `docs/art-direction.md`.

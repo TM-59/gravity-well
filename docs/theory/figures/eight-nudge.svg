@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400" font-family="sans-serif" font-size="12">
+<rect width="720" height="400" fill="#ffffff"/>
+<text x="70" y="26" font-size="16" font-weight="bold" fill="#222">A nudged eight drifts from the exact one in proportion to time</text>
+<line x1="70.0" y1="44" x2="70.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="344.0" x2="700" y2="344.0" stroke="#e3e3e3"/>
+<text x="70.0" y="362" text-anchor="middle" fill="#444">1</text>
+<text x="62" y="348.0" text-anchor="end" fill="#444">-1.86</text>
+<line x1="196.0" y1="44" x2="196.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="284.0" x2="700" y2="284.0" stroke="#e3e3e3"/>
+<text x="196.0" y="362" text-anchor="middle" fill="#444">4.8</text>
+<text x="62" y="288.0" text-anchor="end" fill="#444">67.1</text>
+<line x1="322.0" y1="44" x2="322.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="224.0" x2="700" y2="224.0" stroke="#e3e3e3"/>
+<text x="322.0" y="362" text-anchor="middle" fill="#444">8.6</text>
+<text x="62" y="228.0" text-anchor="end" fill="#444">136</text>
+<line x1="448.0" y1="44" x2="448.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="164.0" x2="700" y2="164.0" stroke="#e3e3e3"/>
+<text x="448.0" y="362" text-anchor="middle" fill="#444">12.4</text>
+<text x="62" y="168.0" text-anchor="end" fill="#444">205</text>
+<line x1="574.0" y1="44" x2="574.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="104.0" x2="700" y2="104.0" stroke="#e3e3e3"/>
+<text x="574.0" y="362" text-anchor="middle" fill="#444">16.2</text>
+<text x="62" y="108.0" text-anchor="end" fill="#444">274</text>
+<line x1="700.0" y1="44" x2="700.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="44.0" x2="700" y2="44.0" stroke="#e3e3e3"/>
+<text x="700.0" y="362" text-anchor="middle" fill="#444">20</text>
+<text x="62" y="48.0" text-anchor="end" fill="#444">343</text>
+<rect x="70" y="44" width="630" height="300" fill="none" stroke="#888"/>
+<text x="385" y="388" text-anchor="middle" fill="#222">periods</text>
+<text transform="translate(16 194) rotate(-90)" text-anchor="middle" fill="#222">distance from the eight / nudge</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="70.0,330.3 103.2,314.8 136.3,303.5 169.5,293.1 202.6,278.1 235.8,264.9 268.9,254.7 302.1,241.8 335.3,227.2 368.4,215.2 401.6,205.3 434.7,190.3 467.9,176.1 501.1,166.1 534.2,153.3 567.4,137.5 600.5,126.3 633.7,115.3 666.8,99.5 700.0,86.3 "/>
+<rect x="78" y="52" width="12" height="12" fill="#1f77b4"/><text x="96" y="63" fill="#222">nudge 1e-4</text>
+<polyline fill="none" stroke="#ff7f0e" stroke-width="2" points="70.0,330.4 103.2,315.3 136.3,302.8 169.5,292.6 202.6,279.1 235.8,262.2 268.9,250.4 302.1,238.6 335.3,221.2 368.4,206.5 401.6,195.8 434.7,179.5 467.9,162.0 501.1,150.6 534.2,136.8 567.4,117.9 600.5,104.0 633.7,92.6 666.8,74.6 700.0,57.6 "/>
+<rect x="228" y="52" width="12" height="12" fill="#ff7f0e"/><text x="246" y="63" fill="#222">nudge 1e-3</text>
+</svg>
