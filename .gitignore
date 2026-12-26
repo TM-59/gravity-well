@@ -16,6 +16,7 @@ test_roche
 test_assist
 test_decay
 test_eight
+test_belt
 test-results/
 .tm-ctest/
 .tm-home/
