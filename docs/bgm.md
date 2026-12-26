@@ -1,78 +1,77 @@
-# BGM(M63 #34、親 TM-59/project-context#598)
+# BGM (M63 #34)
 
-方針(project-context 20-stacks.md「ゲームの BGM」): 基調はバラード。戦闘の役と物語は別の曲で、場面の切り替えで替える。歌は文字を読まない場面だけ。
+Policy (the owner's game BGM rules): the base is a ballad. The battle role and the story use separate tracks, switched with the scene. Songs with vocals only where no text is read.
 
-## 鳴らす経路
+## Playback path
 
-ブラウザー版(C の物理を Emscripten で動かす頁)だけに Web Audio の再生を足した。物理は C のまま、JS は画面から曲を選ぶだけ。
-端末版・CSV/SVG/GIF は無音のまま。ラグランジュ点の頁 `lagrange.html` は物語の無い計測の頁なので鳴らさない。
-曲は最初の操作の後に `bgm/list.json` と `bgm/<曲>.ogg` を読む(初期ロードに入れない)。読めない・復号できない曲は無音のまま遊びを止めない。
+Web Audio playback was added only to the browser version (the page that runs the C physics with Emscripten). The physics stays in C; JS only picks the track from the screen.
+The terminal version and CSV/SVG/GIF stay silent. The Lagrange point page `lagrange.html` is a measurement page without a story, so it plays nothing.
+The tracks `bgm/list.json` and `bgm/<track>.ogg` are loaded after the first interaction (not in the initial load). A track that cannot be loaded or decoded stays silent without stopping play.
 
-## 場面 → 曲
+## Scene → track
 
-| 画面 | 曲 | 強さ |
+| Screen | Track | Level |
 |---|---|---|
-| 入口・手動航行・Hohmann の実演 | orbit(基調のバラード) | 1 |
-| The Ice Run の区間を飛ぶ間 | voyage(戦闘の役、pulse) | 1(区間の一時停止は 0.4) |
-| 航行の場面(dock・route・beacon) | story | 0.7 |
-| 重い場面(flare・ilse・silence) | story | 0.4 |
-| Lamp Quay の場面(結末、quay)と着いた後 | quay | 1 |
+| Entrance, manual flight, the Hohmann demo | orbit (the base ballad) | 1 |
+| While flying a hop of The Ice Run | voyage (the battle role, pulse) | 1 (0.4 while the hop is paused) |
+| Flight scenes (dock, route, beacon) | story | 0.7 |
+| Heavy scenes (flare, ilse, silence) | story | 0.4 |
+| The Lamp Quay scene (the ending, quay) and after arriving | quay | 1 |
 
-戦う相手・主戦は無い。燃料と時間で輪に乗せる区間を戦闘の役にした。手動航行と実演は押すまで止まっているのが普通なので一時停止で下げない。場面は選択を押すまで止まる(時間で流れない)。判定は `web/bgm.js` の `cue()`(Ice Run か・場面・重さ・一時停止・着いたかだけを読む)。
+There is no opponent or main fight. The hops, where the ship is put onto the ring on fuel and time, take the battle role. Manual flight and the demo normally wait until pressed, so pausing does not lower them. Scenes wait until a choice is pressed (they are not time-driven). The decision is `cue()` in `web/bgm.js` (it reads only whether it is the Ice Run, the scene, its weight, pause and whether the ship has arrived).
 
-消音の鍵は **N**(M は Ice Run の match の噴射に使われている)。
+The mute key is **N** (M is used for the Ice Run's match burn).
 
-- 切り替えは 2.5 秒の交差フェード。一時停止は 0.4 倍。
-- **全部器楽**: どの場面も文字か計器を読むので、歌入りは作らない。
-- 消音: 見出しの ♪(44px)と `M`。保存はしない(この repo は保存機能を持たない)。消音は出口(master)でも切るので、交差フェードで消えていく前の曲も同時に黙る(TM-59/project-context#668 の穴を最初から作らない)。
+- Switching is a 2.5 s crossfade. Pause is 0.4x.
+- **All instrumental**: every scene reads text or instruments, so no vocal tracks were made.
+- Mute: ♪ (44px) in the header and the mute key. Not saved (this repository has no saving). Mute also cuts at the output (master), so a track still fading out in a crossfade goes silent at the same time (avoiding from the start a gap found in another project).
 
-## 曲(採用・門の値)
+## Tracks (chosen take and gate values)
 
-| 場面(曲) | 鳴る画面 | 門 | 採用 | 通過 | ループ | LUFS / 山 | 継ぎ目の音色 | 落ち込み / 静かな窓 | 大きさ |
+| Scene (track) | Screens | Gate | Chosen | Passed | Loop | LUFS / peak | Seam timbre | Dip / quiet window | Size |
 |---|---|---|---|---|---|---|---|---|---|
-| orbit | 基調(入口・手動航行・Hohmann の実演) | soft | orbit-c1-s921 | 10/12 | 30.0 秒 | -16.0 / -1.6 dBFS | 0.32 | 0.5 秒 / 0.033 | 698,820 B |
-| voyage | 戦闘の役(The Ice Run の 5 区間を燃料と時間で飛ぶ間) | pulse 55.0 BPM(計画 110) | voyage-c2-s924 | 8/24 | 34.839 秒 | -16.0 / -1.7 dBFS | 1.19 | 0.0 秒 / 0.0 | 889,074 B |
-| story | 物語(The Ice Run の場面。重い場面 flare・ilse・silence と一時停止は 0.4 倍) | soft | story-c1-s925 | 8/12 | 20.69 秒 | -16.0 / -1.6 dBFS | 0.4 | 0.5 秒 / 0.049 | 475,914 B |
-| quay | 結末(Lamp Quay に着いた後の場面) | soft | quay-c0-s925 | 7/12 | 19.355 秒 | -16.0 / -2.9 dBFS | 0.53 | 0.0 秒 / 0.0 | 458,360 B |
+| orbit | base (entrance, manual flight, the Hohmann demo) | soft | orbit-c1-s921 | 10/12 | 30.0 s | -16.0 / -1.6 dBFS | 0.32 | 0.5 s / 0.033 | 698,820 B |
+| voyage | battle role (while flying the 5 hops of The Ice Run on fuel and time) | pulse 55.0 BPM (planned 110) | voyage-c2-s924 | 8/24 | 34.839 s | -16.0 / -1.7 dBFS | 1.19 | 0.0 s / 0.0 | 889,074 B |
+| story | story (The Ice Run scenes; 0.4x in the heavy scenes flare, ilse, silence and while paused) | soft | story-c1-s925 | 8/12 | 20.69 s | -16.0 / -1.6 dBFS | 0.4 | 0.5 s / 0.049 | 475,914 B |
+| quay | ending (the scene after arriving at Lamp Quay) | soft | quay-c0-s925 | 7/12 | 19.355 s | -16.0 / -2.9 dBFS | 0.53 | 0.0 s / 0.0 | 458,360 B |
 
-計 2,522,168 B(4 曲)。通過 33/60。全候補の値は `docs/bgm/gate.md`、生の値は `docs/bgm/report.json`。
+Total 2,522,168 B (4 tracks). 33/60 passed. The values of every candidate are in `docs/bgm/gate.md`, the raw values in `docs/bgm/report.json`.
 
-## 作り方
+## How they were made
 
-1. 計画: `docs/bgm/plan.json`(場面 × caption 2 × seed 6、seed 921〜926。他の作品と同じ caption・seed を使わない)。caption は音の特徴だけで、曲名・作者・作品名を書かない。
-2. 生成: ACE-Step 1.5 turbo(MIT、steps 8)を Colab の L4 で(2 回の確保: 48 本で計算枠 587.5 → 587.39(端末からの 1 回 286.7 秒)、voyage の足し 12 本で 587.39 → 587.39(0.01 未満、205.0 秒))。
-   `cd ~/dev/local-llm-ops && .venv/bin/python -m tools.colab bgm --repo <この repo> --out <dir> --backend colab --gpu L4`
-   Colab が使えない時の落ちる先は `scripts/bgm_gen.py`(手元の CPU、local-llm-ops の music venv)。
-3. 門と書き出し: `~/.local/share/local-llm-ops/genvenv/music/bin/python scripts/bgm_bake.py --takes <dir>`(ffmpeg が要る)。
-   門は spot-gap #33・td-games #38 と同じ値で緩めていない: soft(バラード・物語・結末)は local-llm-ops `tools/genmodels/mood.py` の soft の門、pulse(戦闘の役)は PULSE_GATE + テンポ ±5%、全部に -16 LUFS ±1.5・山 -1 dBFS・継ぎ目の音色の跳び 2 倍以下・12 dB の落ち込み 2 秒以下、pulse は静かな窓の割合 0.10 以下、soft のループは 16 秒以上。
-   この repo の scripts/ は Ruff ALL・mypy strict の対象なので、spot-gap の `scripts/bgm_bake.py` を同じ門のまま書き直した(soundfile・matplotlib を使わず ffmpeg で読み書き・作図)。門の判定が元の script と一致することは current-swimmer #34 で 48 本を照合して確かめた(同じ script)。
+1. Plan: `docs/bgm/plan.json` (scene × 2 captions × 6 seeds, seeds 921 to 926. No caption or seed is shared with other works). Captions describe only the sound and never name a song, composer or work.
+2. Generation: ACE-Step 1.5 turbo (MIT, 8 steps) on a Colab L4 (2 allocations: 48 takes with compute units 587.5 → 587.39 (286.7 s for one run from the terminal), and 12 more for voyage with 587.39 → 587.39 (under 0.01, 205.0 s)), driven by the owner's private tooling.
+   When Colab is not available, the fallback is `scripts/bgm_gen.py` (local CPU).
+3. Gate and export: `python scripts/bgm_bake.py --takes <dir>` in the music environment (needs ffmpeg).
+   The gate uses the same values as the owner's other games, without loosening: soft (ballad, story, ending) uses the soft gate of the owner's mood checker, pulse (battle role) uses PULSE_GATE + tempo ±5%; all have -16 LUFS ±1.5, peak -1 dBFS, a seam timbre jump of 2x or less and a 12 dB dip of 2 s or less; pulse has a quiet-window share of 0.10 or less, and soft loops are 16 s or longer.
+   The scripts/ of this repository are under Ruff ALL and mypy strict, so the original `scripts/bgm_bake.py` from another game was rewritten with the same gate (reading, writing and plotting with ffmpeg instead of soundfile or matplotlib). That the gate verdicts match the original script was confirmed in current-swimmer #34 by comparing 48 takes (the same script).
 
-**voyage の作り直し**: 最初の c0・c1 の 12 本は門の通過が 2 本だけで、採れた候補(voyage-c0-s925)は 1 周 35 秒の前半約 16 秒が薄かった(打楽器と低い帯が無い。0.5 秒窓の音量の 25 百分位 -24.3 dB と中央値 -17.9 dB の差は 12 dB に届かず、落ち込み・静かな窓の門は通る)。戦闘の役は聞いてすぐ戦闘と分かる必要があるので門は緩めずに、頭から終わりまで拍が続くよう指示した c2・c3 を同じ seed で 12 本足した(Colab の 2 回目の確保)。24 本の通過 8、採用 voyage-c2-s924 は全体に拍が続く(図)。
-4. 出所と利用条件: 曲は ACE-Step 1.5(MIT、出力に第三者の権利の主張なし)で手元の計画から生成した独自の音源。第三者の音源・歌詞・旋律は使っていない。外部の生成 AI・API key は使っていない。
+**Remaking voyage**: of the first 12 takes (c0, c1) only 2 passed the gate, and the usable candidate (voyage-c0-s925) was thin in the first 16 s or so of its 35 s loop (no percussion or low band; the gap between the 25th percentile of the 0.5 s window level, -24.3 dB, and the median, -17.9 dB, did not reach 12 dB, so it passed the dip and quiet-window gates). The battle role must sound like a battle at once, so without loosening the gate, 12 more takes of c2 and c3, asking for a beat from start to end, were added with the same seeds (the second Colab allocation). 8 of the 24 passed, and the chosen voyage-c2-s924 keeps a beat throughout (figure).
+4. Origin and terms: the tracks are original audio generated with ACE-Step 1.5 (MIT, no third-party rights claimed over the output) from the local plan. No third-party audio, lyrics or melodies are used. No external generative AI or API key is used.
 
-## 波形とスペクトル(自分で見た所見)
+## Waveforms and spectra (own observations)
 
-画像は 2 周つないだ物で、真ん中が継ぎ目(上が波形、下が対数の周波数のスペクトル)。
+Each image joins 2 loops, with the seam in the middle (waveform on top, log-frequency spectrum below).
 
-- `orbit`: 細かい鍵盤の粒が全体に続き、和音の帯が切れない。継ぎ目は音色の跳び 0.32 で段差は見えない。
-- `voyage`: c2 の候補。頭から終わりまで等間隔の拍と低い帯が続き、薄い区間が無い(落ち込み 0 秒・静かな窓 0)。継ぎ目の音色の跳び 1.19(門 2 の内)。
-- `story`: 句ごとに鍵盤の音がまとまって鳴り、句の間は静か(最長 0.5 秒)。ループの終わりに高い帯の残響が伸びて継ぎ目へつながる。
-- `quay`: 旋律の帯がはっきり見え、句の間に短い静けさ。山 -2.9 dBFS。継ぎ目の段差は見えない(0.53)。
+- `orbit`: fine keyboard grains continue throughout, and the chord band never breaks. The seam has a timbre jump of 0.32 with no visible step.
+- `voyage`: the c2 candidate. Evenly spaced beats and a low band run from start to end with no thin section (dip 0 s, quiet window 0). Seam timbre jump 1.19 (inside the gate of 2).
+- `story`: keyboard notes sound together in each phrase, with quiet between phrases (at most 0.5 s). At the end of the loop, the reverb of the high band stretches into the seam.
+- `quay`: the melody band is clearly visible, with short pauses between phrases. Peak -2.9 dBFS. No step is visible at the seam (0.53).
 
-人の試聴は門にしない(客観の門を通した物だけを採る)。
+Listening by a person is not a gate (only takes that passed the objective gate are used).
 
-## 試験
+## Tests
 
-- `node scripts/bgm-smoke.cjs`(ローカル専用、port `GW_BGM_PORT` 既定 22082、記録 `docs/bgm/smoke.json`):
+- `node scripts/bgm-smoke.cjs` (local only, port `GW_BGM_PORT` default 22082, record `docs/bgm/smoke.json`):
 - nothing fetched before the first press
-- orbit plays(出口 -18 dBFS)
-- story plays(出口 -18.9 dBFS)
-- mute during a crossfade silences the fading track too(出口 -120 dBFS)
-- voyage plays(出口 -22.7 dBFS)
-- pause ducks(出口 -22.7 → -40.4 dBFS)
-- ♪ mutes and restores(出口 -120 → -40.3 dBFS)
+- orbit plays (output -18 dBFS)
+- story plays (output -18.9 dBFS)
+- mute during a crossfade silences the fading track too (output -120 dBFS)
+- voyage plays (output -22.7 dBFS)
+- pause ducks (output -22.7 → -40.4 dBFS)
+- ♪ mutes and restores (output -120 → -40.3 dBFS)
 - cues: heavy scenes story 0.4x, Lamp Quay and after it quay, flight and demo orbit
 - dist bytes
-- dist 2,933,329 B(10 MB の門の内。BGM 4 曲 2,522,168 B を含む)。
-- 既存の `make test`(軌道・保存則・GIF・物語・CR3BP、`story_bench --check` 8 行一致)、`node scripts/smoke.cjs`(36 項目、Ice Run を実キーで 2 回)と `node scripts/lagrange-smoke.cjs` は変わらず通る(Chromium の共有ライブラリは `LD_LIBRARY_PATH` で渡す)。
-- 遊べる門(`bin/playability-gate.py`、main と branch を同じ時間帯 2026-11-27 09:13): main 7/7・branch 7/7(②タップで進行 p 2 / l 1.6 秒 → 2.2 / 1.7 秒)。
+- dist 2,933,329 B (inside the 10 MB gate, including the 4 BGM tracks at 2,522,168 B).
+- The existing `make test` (orbit, conservation laws, GIF, story, CR3BP, `story_bench --check` 8 rows identical), `node scripts/smoke.cjs` (36 items, the Ice Run twice with real keys) and `node scripts/lagrange-smoke.cjs` still pass unchanged (Chromium's shared libraries are passed through `LD_LIBRARY_PATH`).
+- Playability gate (the owner's checker, main and the branch in the same window, 2026-11-27 09:13): main 7/7, branch 7/7 (② tap to progress p 2 / l 1.6 s → 2.2 / 1.7 s).
