@@ -1,47 +1,47 @@
-# The Ice Run の成果と進行の見せ方(#70・#71・#72、親 #37 の A)
+# Achievements and progress in The Ice Run (#70, #71, #72; part A of parent #37)
 
-成果は The Ice Run だけ。手動航行・Hohmann の実演・Lagrange 観測の測定図には勝ち負けの演出を足さない。
-演出は描画の層(`web/celebrate.js` と `web/app.js` の `drawVoyageMoments`・`legResult`)だけで、
-軌道・燃料・目標輪・判定(C の `CLEAR_A`・`CLEAR_E`)・救援・物語の効き目・bench は変えない。乱数は使わない(金の角の配置)。
+Achievements exist only in The Ice Run. The measurement charts of manual flight, the Hohmann demo and Lagrange observation get no win or loss effects.
+The effects live only in the drawing layer (`web/celebrate.js` and `drawVoyageMoments` / `legResult` in `web/app.js`);
+the orbit, fuel, target ring, verdicts (C's `CLEAR_A`, `CLEAR_E`), rescues, story effects and the bench do not change. No randomness (golden-angle placement).
 
-## 成果の瞬間(A1 #70・A3 #72)
+## Moments of achievement (A1 #70, A3 #72)
 
-| 瞬間(C の値)                                      | 何が                                                                     | どれだけ画面を埋めるか                         | 秒数                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------- | ------------------------- |
-| 区間の達成(`leg` が増え、場面が開く)              | 場面の上に結果の札: 「区間 n / 5 達成」の大文字・5 つの粒・タンク・救援・赤の時間 | 場面の枠の幅いっぱい                           | 場面を閉じるまで          |
-| 達成の帯が図に出る(`banner` = 1、場面なし)       | 図の全面に緑の光・目標輪から広がる輪 3 本・氷の破片 36・「区間 n / 5 達成」「目標輪に乗った」の大文字 | 図の全面                                       | 2.4 秒(場面が開けば止める) |
-| Lamp Quay(場面 quay、結末)                       | 結末の上に金の札: 「5 / 5 区間を飛んだ」・粒・タンク・救援・赤の時間・航行の時計 | 場面の枠の幅いっぱい                           | 場面を閉じるまで          |
+| Moment (C value) | What | How much of the screen | Seconds |
+| -- | -- | -- | -- |
+| A hop cleared (`leg` grows and a scene opens) | a result card above the scene: a large "Hop n / 5 done", 5 dots, tank, rescues, time in the red | the full width of the scene frame | until the scene is closed |
+| The clear banner shows on the chart (`banner` = 1, no scene) | green light over the whole chart, 3 rings spreading from the target ring, 36 ice shards, large "Hop n / 5 done" and "On the target ring" | the whole chart | 2.4 s (stops if a scene opens) |
+| Lamp Quay (scene quay, the ending) | a gold card above the ending: "5 / 5 hops flown", dots, tank, rescues, time in the red, the flight clock | the full width of the scene frame | until the scene is closed |
 
-## 達成と混同しない物
+## Not to be confused with achievement
 
-| 状態                                       | 見せ方                                                                                       |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| 救援(`tows`、タンク切れ・連れ戻し)        | 既存の失敗の帯(琥珀)のまま。結果の札では「救援(1 回ごとに失敗)」として琥珀の行。光・破片は出さない |
-| 赤の時間(`red`)                          | 結果の札で琥珀の行(0 の時は普通の色)                                                       |
-| 重い場面(フレア・イルゼ・沈黙)            | C が帯を消す。結果は灰色の 1 行「区間 n / 5 に到達」だけで、緑・金・光は出さない。走っている光も止める |
-| つかみ損ね(`banner` = 3)                  | 既存の失敗の帯のまま                                                                         |
+| State | How it is shown |
+| -- | -- |
+| Rescues (`tows`: tank empty, towed back) | the existing failure banner (amber) as before. On the result card an amber row "rescues (each one a failure)". No light or shards |
+| Time in the red (`red`) | an amber row on the result card (normal colour when 0) |
+| Heavy scenes (flare, Ilse, silence) | C clears the banner. The result is only one grey line "Reached hop n / 5", without green, gold or light, and any running light stops |
+| Missed capture (`banner` = 3) | the existing failure banner as before |
 
-## 進行中(A2 #71)
+## In progress (A2 #71)
 
-| 何が                       | 置き場                 | 読む値(C)                                       |
-| -------------------------- | ---------------------- | ------------------------------------------------ |
-| タンク(外の輪・赤の線の印) | 図の右上の隅(72 px)  | `fuel`・`redLine`(満ちる目盛りは計器の棒と同じ 0.8) |
-| 目標輪との近さ(内の輪)    | 同上                   | 揺れる読み(`apoRead`・`periRead`)の半長軸と `target`。C が達成とみなす 4 % の内で緑。淡い弧は読みの揺れ(`wobble`) |
-| ポッドの汲み上げ           | 同上(内側の細い輪)    | `held` / `holdNeed`                              |
-| 一致の誤差                 | 同上(中央の数字 L/T)  | `matchError`                                     |
-| 区間                       | 同上(下の 5 つの粒)   | `leg`                                            |
-| 噴射中 / タンクが赤        | 図の外枠(青 / 琥珀)  | `command`・`drift`・`fuel` < `redLine`           |
+| What | Where | Value read (C) |
+| -- | -- | -- |
+| Tank (outer ring, red-line mark) | top-right corner of the chart (72 px) | `fuel`, `redLine` (the full scale is 0.8, the same as the instrument bar) |
+| Closeness to the target ring (inner ring) | same | the semi-major axis of the wobbling readings (`apoRead`, `periRead`) and `target`. Green inside the 4 % that C counts as cleared. The faint arc is the reading wobble (`wobble`) |
+| Pumping from the pod | same (thin inner ring) | `held` / `holdNeed` |
+| Match error | same (the number in the centre, L/T) | `matchError` |
+| Hop | same (5 dots below) | `leg` |
+| Burning / tank in the red | the outer frame of the chart (blue / amber) | `command`, `drift`, `fuel` < `redLine` |
 
-計器は真の軌道ではなく揺れる読みを示す(物語の「表示の揺れ」を消さない)。船の向きと速度ベクトルは図の既存の描き方のまま。
-場面が開いている間と Lamp Quay の後は出さない。凡例に「隅の計器」を日英で書く。
+The instrument shows the wobbling reading, not the true orbit (keeping the story's "display wobble"). The ship's heading and velocity vector are drawn as before on the chart.
+Nothing is shown while a scene is open or after Lamp Quay. The legend explains the "corner gauge" in Japanese and English.
 
-## 動きを減らす設定
+## Reduced motion
 
-`prefers-reduced-motion: reduce` では、広がる輪・破片・文字の跳ねを出さず、緑の光と文字を止めたまま 2.4 秒で薄くする。外枠は脈打たず一定。
+With `prefers-reduced-motion: reduce`, spreading rings, shards and bouncing text are not shown; the green light and the text stay still and fade over 2.4 s. The outer frame does not pulse.
 
-## 確かめ
+## Verification
 
-`make smoke` の「an ordinary leg opens its scene with the result」「the cleared leg bursts over the chart」
-「no burst over a heavy scene」「a heavy scene shows the leg as one plain line」「Lamp Quay stacks up the whole run」。
-実画面は `docs/images/ice-run-cleared.jpg`(達成の光)・`ice-run-choice.jpg`(区間の札)・`ice-run-bottom.jpg`(重い場面の 1 行)・
-`ice-run-ending.jpg`(Lamp Quay の札)・`ice-run.jpg`(隅の計器)。
+"an ordinary leg opens its scene with the result", "the cleared leg bursts over the chart",
+"no burst over a heavy scene", "a heavy scene shows the leg as one plain line" and "Lamp Quay stacks up the whole run" in `make smoke`.
+Real screenshots: `docs/images/ice-run-cleared.jpg` (the achievement light), `ice-run-choice.jpg` (the hop card), `ice-run-bottom.jpg` (the one line of a heavy scene),
+`ice-run-ending.jpg` (the Lamp Quay card), `ice-run.jpg` (the corner gauge).

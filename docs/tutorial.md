@@ -1,73 +1,73 @@
-# 初めての導入(#73 B1・#74 B2・#75 B3・#76 B4・#77 B5、親 #37 の B)
+# First-time onboarding (#73 B1, #74 B2, #75 B3, #76 B4, #77 B5; part B of parent #37)
 
-`web/coach.js` の札が 1 枚ずつ操作を光らせ、C の値があなたの入力(または実演の噴射)を返すまで待つ。
-札は何も押さず、C の値を変えない。読んだ印は同じタブの中だけ(localStorage・サーバーなし)。言葉は辞書 `web/i18n.js` の `coach-*`(日英)。
-札は図の左上(状態の下、隅の計器の左)、縦持ちの電話では図の下、横持ちの電話では右の欄の上に出る。場面が開いている間は隠れる(場面の答えを押せるように)。
+The cards in `web/coach.js` highlight one control at a time and wait until the C values report your input (or the demo's burn).
+The cards press nothing and do not change the C values. The read marks live only within the same tab (no localStorage or server). The words are `coach-*` in the dictionary `web/i18n.js` (Japanese and English).
+The card appears at the top left of the chart (below the status, left of the corner instrument), below the chart on a portrait phone, and at the top of the right column on a landscape phone. It is hidden while a scene is open (so the scene's answers can be pressed).
 
-## 手順と待つ物
+## Steps and what they wait for
 
-| 導入                 | 段 | 光らせる物             | 待つ物(C の値・入力)                                      |
-| -------------------- | -- | ---------------------- | ----------------------------------------------------------- |
-| 手動航行(B1)       | 1  | A(左に回す)          | 船首の向き `heading` が始めから 0.5 rad 以上変わる           |
-|                      | 2  | W(噴射)              | 加えた Δv `dv` > 0.005                                      |
-|                      | 3  | 図                     | 噴射を止めて 2 T 以上慣性で進む(`dv` が変わらない `time`)  |
-|                      | 4  | Reset                  | Reset を押す                                                |
-| Hohmann の実演(B2) | 1  | 図                     | 1 回目の噴射(`phase` ≥ 1)。星だけで月は引かないと書く      |
-|                      | 2  | 図                     | 楕円に沿って遠い点へ(`phase` ≥ 2)                          |
-|                      | 3  | 図                     | 2 回目の噴射で半径 2(`status` = 3)。2 回とも C の計算       |
-|                      | 4  | Reset                  | Reset を押す(もう一度見る)                                 |
-| The Ice Run(B3)    | 1  | W(上げる)            | 上げる・下げるを C に送った(`command` 1 か 2)              |
-|                      | 2  | 図                     | 手を離して目標輪の 5 % 以内まで慣性で進む                    |
-|                      | 3  | M(合わせる)          | 合わせるを C に送った(`command` 3)。M と N(音楽)を分けて書く |
+| Onboarding | Step | Highlighted | Waits for (C value, input) |
+| -- | -- | -- | -- |
+| Manual flight (B1) | 1 | A (turn left) | the heading `heading` changes by 0.5 rad or more from the start |
+| | 2 | W (burn) | the added Δv `dv` > 0.005 |
+| | 3 | the chart | the burn stops and the ship coasts for 2 T or more (`time` with `dv` unchanged) |
+| | 4 | Reset | Reset is pressed |
+| Hohmann demo (B2) | 1 | the chart | the first burn (`phase` ≥ 1). It says only the star pulls, not the moon |
+| | 2 | the chart | along the ellipse to the far point (`phase` ≥ 2) |
+| | 3 | the chart | radius 2 after the second burn (`status` = 3). Both burns are the C computation |
+| | 4 | Reset | Reset is pressed (to watch again) |
+| The Ice Run (B3) | 1 | W (raise) | raise or lower was sent to C (`command` 1 or 2) |
+| | 2 | the chart | let go and coast to within 5 % of the target ring |
+| | 3 | M (match) | match was sent to C (`command` 3). It explains M and N (music) separately |
 
-## 初めて出た時の短い説明(Ice Run)
+## Short explanations the first time something happens (Ice Run)
 
-| 出来事                         | 説明(6 秒)                                             |
-| ------------------------------ | -------------------------------------------------------- |
-| タンクが赤(`fuel` < `redLine`) | ここからの噴射は届けるはずの氷を使う                     |
-| エンジン停止(`drift` > 0)    | 燃料のドローンが向かっている。待つ                       |
-| 救援(`tows` > 0)              | 航行は続くが、失敗として数える                           |
-| 最初の会話(1 つの答え)       | 場面の中に「答えを押すと会話が閉じる」                   |
-| 最初の選択(2 つの答え)       | 場面の中に「選ぶのはあなた。何も代わりに選ばない」       |
+| Event | Explanation (6 s) |
+| -- | -- |
+| Tank in the red (`fuel` < `redLine`) | burns from here use the ice you are supposed to deliver |
+| Engine stopped (`drift` > 0) | a fuel drone is on its way. Wait |
+| Rescue (`tows` > 0) | the flight goes on, but it counts as a failure |
+| The first conversation (1 answer) | inside the scene, "pressing the answer closes the conversation" |
+| The first choice (2 answers) | inside the scene, "you choose. Nothing chooses for you" |
 
-## 状態ごとの期待
+## Expected per state
 
-- 初回: 航行を選ぶと札が出て、入力までは何秒待っても次へ進まない。
-- 飛ばす: その導入は終わり、同じタブでは出ない。別の導入は出る。
-- 読み込み直す: 既読は消え、初回に戻る(保存しない)。
+- First time: choosing a flight shows the card, and it does not move on until the input, however long you wait.
+- Skip: that onboarding ends and does not appear again in the same tab. Other onboardings still appear.
+- Reload: the read marks are gone and it is back to the first time (not saved).
 
-## Lagrange の実験室(B4 #76)
+## The Lagrange laboratory (B4 #76)
 
-札は図の上(頁の流れの中で曲線を覆わない)。旅人と比較の曲線はどちらも C の値で、札は自分の操作だけで進む。
+The card sits above the chart (in the page flow, not covering the curves). The traveller and the comparison curve are both C values, and the card advances only on your own actions.
 
-| 段 | 光らせる物       | 待つ物                                   | 札が分けて書く物                                         |
-| -- | ---------------- | ---------------------------------------- | -------------------------------------------------------- |
-| 1  | L4 / L1 の実験   | プリセットを押す                         | L4 のゆれと L1 の門                                      |
-| 2  | 止める           | 走った後に止めるを押す                   | 旅人は C のモデルのまま慣性で進み、操作は押さない        |
-| 3  | 見方             | 見方を替える                             | 慣性系は同じ C の軌道を回らずに描く(回転系との違い)     |
-| 4  | L1 のくびれの比べ | 比べる C を選ぶ                          | 灰色の領域は選んだ C、旅人は自分の C(比較の曲線と実軌道) |
+| Step | Highlighted | Waits for | What the card explains separately |
+| -- | -- | -- | -- |
+| 1 | the L4 / L1 experiments | a preset is pressed | the L4 wobble and the L1 gate |
+| 2 | stop | stop is pressed after running | the traveller coasts under the C model and presses no controls |
+| 3 | view | the view is switched | the inertial frame draws the same C orbit without rotating (the difference from the rotating frame) |
+| 4 | comparing the L1 neck | a comparison C is chosen | the grey region is the chosen C, and the traveller has its own C (the comparison curve versus the real orbit) |
 
-実行が C の決まり(1 歩で |ΔC| > 1e−6 になる歩みを取らない・60 T で終わる)で止まった時に 6 秒の説明。停止の条件・無音・計算は変えない。
+When a run stops under C's rules (no step with |ΔC| > 1e−6 in one step; ends at 60 T), a 6 s explanation appears. The stopping conditions, the silence and the computation do not change.
 
-## 遊び方の頁(B5 #77)
+## How-to page (B5 #77)
 
-「YOUR FLIGHT」の欄の「? 遊び方」で開く。手動航行・Hohmann の実演・Ice Run の手順(札と同じ辞書の鍵)、このタブで読んだか、
-「もう一度練習」(読んだ印を消すだけ。次にその航行を選んだ時に札がもう一度出る。何も始めず・戻さず・答えない)、実験室へのリンク。
+Opened with "? How to play" in the "YOUR FLIGHT" column. It shows the steps of manual flight, the Hohmann demo and the Ice Run (the same dictionary keys as the cards), whether each was read in this tab,
+"Practise again" (only clears the read mark; the card appears again the next time that flight is chosen; it starts, resets and answers nothing), and a link to the laboratory.
 
-| 状態     | 期待                                                     |
-| -------- | -------------------------------------------------------- |
-| 初回     | 全部「まだ読んでいない」。航行を選ぶと札が出る             |
-| 既読     | 終えた・飛ばした導入は「このタブで読んだ」                 |
-| 飛ばす   | 札の「飛ばす」で既読になり、同じタブでは出ない             |
-| 再練習   | 既読の印だけが消え、時計・Δv・モード・一時停止は同じ       |
-| 新しいタブ | 既読は保存しないので全部未読                             |
+| State | Expected |
+| -- | -- |
+| First time | all "not read yet". Choosing a flight shows the card |
+| Read | onboardings finished or skipped show "read in this tab" |
+| Skip | "Skip" on the card marks it read, and it does not appear again in the same tab |
+| Practise again | only the read mark is cleared; the clock, Δv, mode and pause stay the same |
+| New tab | read marks are not saved, so all are unread |
 
-## 確かめ
+## Verification
 
-`make smoke` の「the first flight shows the coach card」「the card waits until you turn」「waiting alone does not move the card」
-「a real turn moves to the burn card」「a burn and a coast move to the reset card」「reset finishes the flight lesson」
-「the demonstration has its own lesson」「Skip ends a lesson and remembers it for the tab」「what was read is not stored」
-「the ice run lesson finishes on real raise, coast and match」。
-実験室: `make smoke` の lagrange-smoke「the lab shows its walk-through card」「the first card lights the presets」「the card waits for a preset」
-「a real preset and pause move to the view card」(4 つの画面の大きさ)。遊び方:「the how-to-play page opens」「the page marks read and unread lessons for this tab」
-「the page lists every step of a lesson」「practise again closes the page」「practise again only forgets the read mark」「the practised lesson runs once more」。
+"the first flight shows the coach card", "the card waits until you turn", "waiting alone does not move the card",
+"a real turn moves to the burn card", "a burn and a coast move to the reset card", "reset finishes the flight lesson",
+"the demonstration has its own lesson", "Skip ends a lesson and remembers it for the tab", "what was read is not stored"
+and "the ice run lesson finishes on real raise, coast and match" in `make smoke`.
+Laboratory: lagrange-smoke in `make smoke`, "the lab shows its walk-through card", "the first card lights the presets", "the card waits for a preset"
+and "a real preset and pause move to the view card" (4 screen sizes). How to play: "the how-to-play page opens", "the page marks read and unread lessons for this tab",
+"the page lists every step of a lesson", "practise again closes the page", "practise again only forgets the read mark" and "the practised lesson runs once more".
