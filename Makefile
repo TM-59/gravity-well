@@ -39,10 +39,13 @@ story_bench: $(VOYAGE) tests/story_bench.c $(VOYAGE_H)
 test_cr3bp: $(CR3BP) tests/test_cr3bp.c src/cr3bp.h src/lagrange.h src/orbit.h
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) $(LDLIBS)
 
+test_assist: src/assist.c tests/test_assist.c src/assist.h
+	$(CC) $(CFLAGS) -o $@ src/assist.c tests/test_assist.c $(LDLIBS)
+
 test_roche: src/roche.c tests/test_roche.c src/roche.h
 	$(CC) $(CFLAGS) -o $@ src/roche.c tests/test_roche.c $(LDLIBS)
 
-test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche
+test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche test_assist
 	./test_orbit
 	./test_gif
 	./test_flight
@@ -50,6 +53,7 @@ test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_ro
 	./story_bench --check docs/narrative
 	./test_cr3bp
 	./test_roche
+	./test_assist
 
 # Rewrites docs/narrative/{play-order,ablation,tension}.json.
 story: story_bench
@@ -116,7 +120,7 @@ theory-check:
 	$(PYTHON) scripts/theory_check.py
 
 clean:
-	rm -f gravity-well test_orbit test_gif test_flight test_voyage story_bench theory_figs test_cr3bp test_roche
+	rm -f gravity-well test_orbit test_gif test_flight test_voyage story_bench theory_figs test_cr3bp test_roche test_assist
 	rm -rf dist
 
 # ---- M61: local-only test standard (~/project-context/rules/test-standard.json) ----
@@ -126,7 +130,7 @@ TM_TEST_PYTHON ?= python3.14
 TM_TEST_CMAKE ?= cmake
 TM_TEST_CTEST ?= ctest
 TM_TEST_NPM_CACHE ?= $(HOME)/.npm
-TM_UNIT_BINS := test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche
+TM_UNIT_BINS := test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche test_assist
 
 .PHONY: test-unit check test-trace test-perf test-e2e tm-ctest tm-deps test-tm-unit test-tm-trace test-tm-perf test-tm-e2e
 test-unit:

@@ -9,7 +9,7 @@
     },
     "trace": {
       "framework": "CTest",
-      "requirements": ["REQ-ice-run", "REQ-orbit-physics", "REQ-roche", "REQ-rotating-frame"],
+      "requirements": ["REQ-assist", "REQ-ice-run", "REQ-orbit-physics", "REQ-roche", "REQ-rotating-frame"],
       "description": "Only the unit testcases named with a [REQ-...] marker."
     },
     "perf": {
