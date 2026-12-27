@@ -101,3 +101,7 @@ Covered by: `test_kepler`.
 ### REQ-cluster
 The virial theorem (`src/cluster.c`): ½ d²I/dt² = 2K + W within 1e-4 over a collapse, the mean ratio 2K/|W| of the stars that hold together from t = 10 to 30 within 5 % of 1 from cold and hot starts, energy within 1e-3 and momentum within 1e-13.
 Covered by: `test_cluster`.
+
+### REQ-influence
+The sphere of influence (`src/influence.c`): the exact switch between moon and planet within 1 % of a(m/M)^(2/5)(1+3cos²θ)^(-1/10) for mass ratios up to 1e-6, the power 2/5 within 0.002, and launches at 0.9 and 1.1 of the moon's escape speed that stay inside the sphere or leave it.
+Covered by: `test_influence`.

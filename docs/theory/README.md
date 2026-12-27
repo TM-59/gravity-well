@@ -20,6 +20,7 @@ Why the program is correct, from the repository alone: every law, numerical rule
 10. [Orbital resonance](10-resonances.md) — the radii at which an asteroid's period is a simple fraction of the planet's, orbits stirred at 2:1 and 3:2, the cleared zone near the planet, and what a planet on a circle cannot explain about the Kirkwood gaps
 11. [Kepler's equation](11-kepler-equation.md) — the time of flight on an ellipse and the position at any time without following the orbit
 12. [The virial theorem](12-virial.md) — a cold star cluster falls together and settles with twice its kinetic energy equal to its binding
+13. [The sphere of influence](13-influence.md) — where a ship stops orbiting the moon and starts orbiting the planet, and what it takes to leave
 
 ## How the pieces depend on each other
 
@@ -65,6 +66,7 @@ flowchart TD
     S02 --> S39["S39 mean-motion resonance"]
     S04 --> S40["S40 Kepler's equation"]
     S03 --> S41["S41 virial theorem"]
+    S06 --> S42["S42 sphere of influence"]
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -112,6 +114,7 @@ flowchart TD
 | S39 | Mean-motion resonance at $a_{planet}(q/p)^{2/3}$; orbits stirred at 2:1 and 3:2 | [10](10-resonances.md) | `figures/belt-eccentricity.svg`, `figures/belt-mass.svg` | `src/belt.c#belt_resonance`, `src/belt.c#belt_run` | `tests/test_belt.c#test_resonance_radii_follow_keplers_third_law`, `tests/test_belt.c#test_gap_opens_at_two_to_one`, `tests/test_belt.c#test_gap_opens_at_three_to_two`, `tests/test_belt.c#test_quiet_between_resonances`, `tests/test_belt.c#test_heavier_planet_wider_gap`, `tests/test_belt.c#test_outer_belt_is_cleared`, `tests/test_belt.c#test_rejects_bad_input`, `tests/theory_figs.c#belt-band-2-1` |
 | S40 | Kepler's equation $E-e\sin E=M$: the position at any time | [11](11-kepler-equation.md) | `figures/kepler-anomaly.svg`, `figures/kepler-gap.svg` | `src/kepler.c#kepler_period`, `src/kepler.c#kepler_anomaly`, `src/kepler.c#kepler_predict`, `src/kepler.c#kepler_step` | `tests/test_kepler.c#test_equation_holds`, `tests/test_kepler.c#test_prediction_meets_the_orbit`, `tests/test_kepler.c#test_equal_areas_and_energy`, `tests/test_kepler.c#test_far_ahead`, `tests/test_kepler.c#test_invalid_orbits` |
 | S41 | Virial theorem: $\tfrac12\ddot I=2K+W$, so $2K/\lvert W\rvert\to1$ | [12](12-virial.md) | `figures/cluster-ratio.svg`, `figures/cluster-size.svg` | `src/cluster.c#cluster_start`, `src/cluster.c#cluster_step`, `src/cluster.c#cluster_sums`, `src/cluster.c#cluster_bound` | `tests/test_cluster.c#test_start`, `tests/test_cluster.c#test_identity`, `tests/test_cluster.c#test_settles`, `tests/test_cluster.c#test_conservation`, `tests/test_cluster.c#test_invalid_clusters` |
+| S42 | Sphere of influence $a(m/M)^{2/5}(1+3\cos^2\theta)^{-1/10}$ and escape from a moon | [13](13-influence.md) | `figures/influence-switch.svg`, `figures/influence-escape.svg` | `src/influence.c#influence_radius`, `src/influence.c#influence_switch`, `src/influence.c#influence_ratio`, `src/influence.c#influence_launch`, `src/influence.c#influence_distance`, `src/influence.c#influence_step` | `tests/test_influence.c#test_switch_follows_the_formula`, `tests/test_influence.c#test_two_fifths`, `tests/test_influence.c#test_limit`, `tests/test_influence.c#test_leaving_the_moon`, `tests/test_influence.c#test_free_flight`, `tests/test_influence.c#test_invalid_moons` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S05, S10 and S14 are covered only that way: the orbital elements, the Match command and the order of the integrator are exercised by the story tests and the bench but have no assertion of their own. Turning them into assertions is a follow-up.
 

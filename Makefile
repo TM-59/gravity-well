@@ -13,7 +13,7 @@ NODE    ?= node
 .PHONY: all test bench story story-check web play smoke plots clean theory-figs theory-check lagrange-plots
 all: gravity-well
 
-gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/main.c
+gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/influence.c src/main.c
 	$(CC) $(CFLAGS) $(POSIX) -o $@ $^ $(LDLIBS)
 
 test_orbit: $(SRC) tests/test_orbit.c
@@ -60,7 +60,10 @@ test_kepler: src/kepler.c tests/test_kepler.c src/kepler.h
 test_cluster: src/cluster.c tests/test_cluster.c src/cluster.h
 	$(CC) $(CFLAGS) -o $@ src/cluster.c tests/test_cluster.c $(LDLIBS)
 
-test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche test_assist test_decay test_eight test_belt test_kepler test_cluster
+test_influence: src/influence.c tests/test_influence.c src/influence.h
+	$(CC) $(CFLAGS) -o $@ src/influence.c tests/test_influence.c $(LDLIBS)
+
+test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche test_assist test_decay test_eight test_belt test_kepler test_cluster test_influence
 	./test_orbit
 	./test_gif
 	./test_flight
@@ -74,6 +77,7 @@ test: test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_ro
 	./test_belt
 	./test_kepler
 	./test_cluster
+	./test_influence
 
 # Rewrites docs/narrative/{play-order,ablation,tension}.json.
 story: story_bench
@@ -124,8 +128,8 @@ plots: gravity-well
 	head -c6 docs/demo.gif | grep -q GIF89a
 
 # Regenerates the plotted figures and the measured-values table of docs/theory (one command).
-theory_figs: $(VOYAGE) src/flight.c src/svg.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c tests/theory_figs.c $(VOYAGE_H) src/flight.h src/svg.h src/roche.h src/assist.h src/decay.h src/eight.h src/belt.h src/kepler.h src/cluster.h
-	$(CC) $(CFLAGS) -o $@ $(VOYAGE) src/flight.c src/svg.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c tests/theory_figs.c $(LDLIBS)
+theory_figs: $(VOYAGE) src/flight.c src/svg.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/influence.c tests/theory_figs.c $(VOYAGE_H) src/flight.h src/svg.h src/roche.h src/assist.h src/decay.h src/eight.h src/belt.h src/kepler.h src/cluster.h src/influence.h
+	$(CC) $(CFLAGS) -o $@ $(VOYAGE) src/flight.c src/svg.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/influence.c tests/theory_figs.c $(LDLIBS)
 
 theory-figs: theory_figs
 	mkdir -p docs/theory/figures
@@ -140,7 +144,7 @@ theory-check:
 	$(PYTHON) scripts/theory_check.py
 
 clean:
-	rm -f gravity-well test_orbit test_gif test_flight test_voyage story_bench theory_figs test_cr3bp test_roche test_assist test_decay test_eight test_belt test_kepler test_cluster
+	rm -f gravity-well test_orbit test_gif test_flight test_voyage story_bench theory_figs test_cr3bp test_roche test_assist test_decay test_eight test_belt test_kepler test_cluster test_influence
 	rm -rf dist
 
 # ---- M61: local-only test standard (~/project-context/rules/test-standard.json) ----
@@ -150,7 +154,7 @@ TM_TEST_PYTHON ?= python3.14
 TM_TEST_CMAKE ?= cmake
 TM_TEST_CTEST ?= ctest
 TM_TEST_NPM_CACHE ?= $(HOME)/.npm
-TM_UNIT_BINS := test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche test_assist test_decay test_eight test_belt test_kepler test_cluster
+TM_UNIT_BINS := test_orbit test_gif test_flight test_voyage story_bench test_cr3bp test_roche test_assist test_decay test_eight test_belt test_kepler test_cluster test_influence
 
 .PHONY: test-unit check test-trace test-perf test-e2e tm-ctest tm-deps test-tm-unit test-tm-trace test-tm-perf test-tm-e2e
 test-unit:

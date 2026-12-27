@@ -19,6 +19,7 @@ test_eight
 test_belt
 test_kepler
 test_cluster
+test_influence
 test-results/
 .tm-ctest/
 .tm-home/
