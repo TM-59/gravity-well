@@ -4,9 +4,12 @@
  * the program uses; nothing here changes them. */
 #include "../src/assist.h"
 #include "../src/belt.h"
+#include "../src/cluster.h"
 #include "../src/decay.h"
 #include "../src/eight.h"
 #include "../src/flight.h"
+#include "../src/influence.h"
+#include "../src/kepler.h"
 #include "../src/orbit.h"
 #include "../src/roche.h"
 #include "../src/svg.h"
@@ -1500,6 +1503,157 @@ static void fig_belt(void)
           (double)counts[2] / counts[1], (double)counts[2] / counts[1]);
 }
 
+static void fig_kepler(void)
+{
+    static float e2[201], e6[201], e9[201];
+    float *const curves[] = {e2, e6, e9};
+    const double eccentricities[] = {0.2, 0.6, 0.9};
+    for (int k = 0; k <= 200; k++) {
+        double mean = 2.0 * PI * k / 200.0;
+        xs[k] = (float)(k / 200.0);
+        for (int i = 0; i < 3; i++) {
+            KeplerOrbit orbit = {1.0, eccentricities[i]};
+            curves[i][k] = (float)((kepler_anomaly(&orbit, mean) - mean) * 180.0 / PI);
+        }
+    }
+    Series lead[] = {
+        {"e = 0.9", e9, "#d62728"}, {"e = 0.6", e6, "#1f77b4"}, {"e = 0.2", e2, "#7f7f7f"}};
+    plot("kepler-anomaly.svg", "How far the eccentric anomaly runs ahead of the mean one",
+         "mean anomaly M [turns]", "E - M [degrees]", 201, lead, 3);
+
+    /* The same orbit flown step by step, against the prediction. */
+    static float coarse[21], fine[21];
+    KeplerOrbit orbit = {1.0, 0.6};
+    double period = kepler_period(&orbit);
+    for (int i = 0; i < 2; i++) {
+        int steps = i == 0 ? 500 : 1000;
+        KeplerState ship = kepler_predict(&orbit, 0.0);
+        for (int turn = 0; turn <= 20; turn++) {
+            KeplerState want = kepler_predict(&orbit, period * turn);
+            xs[turn] = (float)turn;
+            (i == 0 ? coarse : fine)[turn] = (float)(1e3 * hypot(ship.x - want.x, ship.y - want.y));
+            for (int step = 0; step < steps; step++) {
+                kepler_step(&ship, period / steps);
+            }
+        }
+    }
+    Series gaps[] = {{"500 steps a turn", coarse, "#d62728"},
+                     {"1000 steps a turn", fine, "#1f77b4"}};
+    plot("kepler-gap.svg", "Flying step by step drifts away from the prediction (e = 0.6)",
+         "turns since the start", "distance [a / 1000]", 21, gaps, 2);
+    KeplerOrbit steep = {1.0, 0.9};
+    double anomaly = kepler_anomaly(&steep, 1.0);
+    value("kepler-equation", "E - e sin E for the solution at e = 0.9, M = 1",
+          anomaly - 0.9 * sin(anomaly), 1.0);
+    KeplerState now = kepler_predict(&steep, 3.0),
+                later = kepler_predict(&steep, 3.0 + 2000.0 * PI);
+    value("kepler-far-ahead", "change of place after 1000 periods at e = 0.9",
+          hypot(now.x - later.x, now.y - later.y), 0.0);
+}
+
+static void fig_cluster(void)
+{
+    static Cluster c, kept;
+    static float ratio[3][301], size[3][301];
+    const double starts[] = {0.2, 0.5, 1.5};
+    for (int i = 0; i < 3; i++) {
+        if (cluster_start(&c, (ClusterStart){128, starts[i], 1}) != 0) {
+            exit(1);
+        }
+        double mean = 0.0, all = 0.0;
+        for (int k = 0; k <= 300; k++) {
+            (void)cluster_bound(&c, &kept);
+            ClusterSums sums = cluster_sums(&kept);
+            double middle[3] = {0.0, 0.0, 0.0}, square = 0.0;
+            for (int j = 0; j < kept.n; j++) {
+                for (int d = 0; d < 3; d++) {
+                    middle[d] += kept.x[j][d] / kept.n;
+                }
+            }
+            for (int j = 0; j < kept.n; j++) {
+                for (int d = 0; d < 3; d++) {
+                    square += pow(kept.x[j][d] - middle[d], 2.0) / kept.n;
+                }
+            }
+            xs[k] = (float)(0.1 * k);
+            ratio[i][k] = (float)(2.0 * sums.kinetic / -sums.virial);
+            size[i][k] = (float)sqrt(square);
+            if (k > 100) {
+                mean += ratio[i][k] / 200.0;
+                sums = cluster_sums(&c);
+                all += 2.0 * sums.kinetic / -sums.virial / 200.0;
+            }
+            for (int step = 0; step < 20; step++) {
+                cluster_step(&c, 0.005);
+            }
+        }
+        char id[40], what[96];
+        (void)snprintf(id, sizeof id, "cluster-from-%.1f", starts[i]);
+        (void)snprintf(what, sizeof what,
+                       "mean 2K/abs(W) of the bound stars, t = 10 to 30, start at %.1f", starts[i]);
+        value(id, what, mean, 1.0);
+        (void)snprintf(id, sizeof id, "cluster-all-%.1f", starts[i]);
+        value(id, "the same with the stars that were thrown out", all, 1.0);
+    }
+    Series ratios[] = {{"start at 0.2", ratio[0], "#1f77b4"},
+                       {"start at 0.5", ratio[1], "#2ca02c"},
+                       {"start at 1.5", ratio[2], "#d62728"}};
+    plot("cluster-ratio.svg", "Virial ratio of 128 stars that hold together", "time t", "2K / |W|",
+         301, ratios, 3);
+    Series sizes[] = {{"start at 0.2", size[0], "#1f77b4"},
+                      {"start at 0.5", size[1], "#2ca02c"},
+                      {"start at 1.5", size[2], "#d62728"}};
+    plot("cluster-size.svg", "Root mean square radius of the same stars", "time t", "radius", 301,
+         sizes, 3);
+}
+
+static void fig_influence(void)
+{
+    static float ours[181], small[181], rule[181];
+    const double moon = 1.0 / 81.3;
+    for (int k = 0; k <= 180; k++) {
+        double angle = PI * k / 180.0, c = cos(angle);
+        xs[k] = (float)k;
+        ours[k] = (float)(influence_switch((InfluencePlace){moon, angle}) / influence_radius(moon));
+        small[k] =
+            (float)(influence_switch((InfluencePlace){1e-4, angle}) / influence_radius(1e-4));
+        rule[k] = (float)pow(1.0 + 3.0 * c * c, -0.1);
+    }
+    Series shapes[] = {{"m/M = 1/81.3, exact", ours, "#d62728"},
+                       {"m/M = 1/10000, exact", small, "#1f77b4"},
+                       {"(1 + 3 cos^2)^(-1/10)", rule, "#7f7f7f"}};
+    plot("influence-switch.svg", "Distance of the switch from the moon in units of a (m/M)^(2/5)",
+         "direction [degrees], 180 = towards the planet", "distance", 181, shapes, 3);
+
+    static float slow[301], fast[301], sphere[301];
+    for (int i = 0; i < 2; i++) {
+        InfluenceShip ship;
+        if (influence_launch(&ship, moon, (InfluenceLaunch){0.01, 2.0, i == 0 ? 0.9 : 1.1}) != 0) {
+            exit(1);
+        }
+        int back = 0;
+        for (int k = 0; k <= 300; k++) {
+            xs[k] = (float)ship.time;
+            (i == 0 ? slow : fast)[k] = (float)(back ? 0.0 : influence_distance(&ship));
+            sphere[k] = (float)influence_radius(moon);
+            for (int step = 0; step < 100; step++) {
+                influence_step(&ship, 2e-5);
+                back = back || influence_distance(&ship) < 0.005;
+            }
+        }
+    }
+    Series ways[] = {{"0.9 of the escape speed", slow, "#1f77b4"},
+                     {"1.1 of the escape speed", fast, "#d62728"},
+                     {"sphere of influence", sphere, "#7f7f7f"}};
+    plot("influence-escape.svg", "Two launches from 0.01 a above the moon's centre, m/M = 1/81.3",
+         "time (a month is 6.24)", "distance from the moon [a]", 301, ways, 3);
+    value("influence-side", "switch at right angles for m/M = 1e-6, in a",
+          influence_switch((InfluencePlace){1e-6, 0.5 * PI}), influence_radius(1e-6));
+    value("influence-moon-near",
+          "switch towards the planet for m/M = 1/81.3 (first term in the theory column)",
+          influence_switch((InfluencePlace){moon, PI}), influence_radius(moon) * pow(4.0, -0.1));
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1537,6 +1691,9 @@ int main(int argc, char **argv)
     fig_decay();
     fig_eight();
     fig_belt();
+    fig_kepler();
+    fig_cluster();
+    fig_influence();
     int bad = ferror(values) != 0;
     if (fclose(values) != 0 || bad) {
         return 1;

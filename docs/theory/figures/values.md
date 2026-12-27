@@ -137,3 +137,13 @@ Units: lengths in L, times in T, with the star's GM = 1. The last column is the 
 | `belt-3-1` | largest eccentricity at 0.480, on 3:1 (theory: its neighbour at 0.470) | 0.00238264 | 0.00161398 | 4.76e-01 |
 | `belt-edge` | starting radius of the innermost lost asteroid (theory: Wisdom, 1 - 1.3 mu^(2/7)) | 0.804 | 0.819366 | 1.88e-02 |
 | `belt-width-mass` | asteroids excited near 2:1 by mass 0.003 / by mass 0.001, of 51 (no theory: measured) | 3.14286 | 3.14286 | 0.00e+00 |
+| `kepler-equation` | E - e sin E for the solution at e = 0.9, M = 1 | 1 | 1 | 2.22e-16 |
+| `kepler-far-ahead` | change of place after 1000 periods at e = 0.9 | 4.58594e-13 | 0 | 4.59e-13 |
+| `cluster-from-0.2` | mean 2K/abs(W) of the bound stars, t = 10 to 30, start at 0.2 | 1.00083 | 1 | 8.34e-04 |
+| `cluster-all-0.2` | the same with the stars that were thrown out | 1.07255 | 1 | 7.26e-02 |
+| `cluster-from-0.5` | mean 2K/abs(W) of the bound stars, t = 10 to 30, start at 0.5 | 0.995079 | 1 | 4.92e-03 |
+| `cluster-all-0.5` | the same with the stars that were thrown out | 0.997622 | 1 | 2.38e-03 |
+| `cluster-from-1.5` | mean 2K/abs(W) of the bound stars, t = 10 to 30, start at 1.5 | 0.996398 | 1 | 3.60e-03 |
+| `cluster-all-1.5` | the same with the stars that were thrown out | 0.996398 | 1 | 3.60e-03 |
+| `influence-side` | switch at right angles for m/M = 1e-6, in a | 0.00398109 | 0.00398107 | 4.36e-06 |
+| `influence-moon-near` | switch towards the planet for m/M = 1/81.3 (first term in the theory column) | 0.134864 | 0.149885 | 1.00e-01 |
