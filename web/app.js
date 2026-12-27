@@ -1245,7 +1245,7 @@ Object.defineProperty(window, 'orbitView', {
     },
   }),
 });
-// Common test hook of the playability gate (TM-59 project-context, rules/playability.json). Read-only.
+// Common test hook of the playability gate. Read-only.
 // Logical units are the canvas's CSS pixels, so a point is (clientX - canvas.left, clientY - canvas.top).
 // DOM words and buttons are measured by the gate directly; the canvas labels are measured through fillText.
 /** @param {Element | null} el */
