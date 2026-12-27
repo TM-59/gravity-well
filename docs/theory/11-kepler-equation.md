@@ -25,6 +25,13 @@ by $\sqrt{1-e^2}$. Equal areas in equal times (S04) make it the share $M/2\pi$ o
 which is the equation. Its left side grows strictly with $E$, and $|E-M|\le e$, so Newton's iteration kept inside
 $[M-e,\,M+e]$ always ends. The velocity follows from $\dot E=a^{-3/2}/(1-e\cos E)$.
 
+![How far E runs ahead of M: ahead on the way out, behind on the way back, and most at large e](figures/kepler-anomaly.svg)
+
+![Flown step by step the ship drifts away from the prediction, and far less with half the step](figures/kepler-gap.svg)
+
+The prediction carries no error from one turn to the next. Measured: `kepler-equation` and `kepler-far-ahead` in
+[figures/values.md](figures/values.md).
+
 **Code.** `kepler_period`, `kepler_anomaly` (the solution of the equation) and `kepler_predict` (the state at a
 time) in `src/kepler.c`; `kepler_step` integrates the orbit with RK4 to compare. `./gravity-well --predict` marks
 the place where the ship will be and lets it fly there.

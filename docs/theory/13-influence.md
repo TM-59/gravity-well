@@ -29,6 +29,12 @@ difference of its pull on ship and moon, the tide $r\sqrt{1+3\cos^2\theta}$. Equ
 $m/r^2=r^3\sqrt{1+3\cos^2\theta}/m$ give the formula. The code takes the exact accelerations instead, with the
 planet's acceleration by the moon in the first description, and finds the distance by bisection.
 
+![The switch against the direction: the formula (grey), a light moon close to it (blue), our Moon farther off (red)](figures/influence-switch.svg)
+
+![Launched at 0.9 of the escape speed the ship falls back (blue), at 1.1 it crosses the sphere (red)](figures/influence-escape.svg)
+
+Measured: `influence-side` and `influence-moon-near` in [figures/values.md](figures/values.md).
+
 **Code.** `influence_radius` (the usual formula), `influence_switch` (the exact switch in a direction),
 `influence_ratio` (which description is better at a place), `influence_launch` and `influence_step` (a ship
 that starts from the moon, RK4 around the planet with both pulls) in `src/influence.c`.

@@ -28,6 +28,14 @@ $\mathbf F_{ij}=-\mathbf F_{ji}$, so the last sum is $\sum_{i<j}\mathbf F_{ij}\c
 side is $[\dot I(\tau)-\dot I(0)]/2\tau$, which vanishes for a bound system as $\tau$ grows. The code uses the
 kick-drift-kick leapfrog, which keeps momentum to rounding and the energy without a trend.
 
+![Virial ratio: the cold clusters overshoot and ring around 1, the hot one swings slowly](figures/cluster-ratio.svg)
+
+![Radius: the coldest cluster shrinks to a quarter before it bounces](figures/cluster-size.svg)
+
+The clusters keep growing slowly after they have settled, because close encounters hand energy to the outer
+stars; the ratio stays at 1 meanwhile. Measured: `cluster-from-0.2`, `cluster-all-0.2`, `cluster-from-0.5`, `cluster-all-0.5`,
+`cluster-from-1.5` and `cluster-all-1.5` in [figures/values.md](figures/values.md).
+
 **Code.** `cluster_bound` (the stars that hold together), `cluster_start` (a uniform sphere with random velocities scaled to a chosen ratio), `cluster_step` and
 `cluster_sums` ($K$, the potential energy, $W$ and $\dot I$) in `src/cluster.c`. `./gravity-well --cluster` lets a cold cluster collapse.
 
