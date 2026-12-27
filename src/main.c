@@ -8,9 +8,12 @@
 
 #include "assist.h"
 #include "belt.h"
+#include "cluster.h"
 #include "decay.h"
 #include "eight.h"
 #include "gif.h"
+#include "influence.h"
+#include "kepler.h"
 #include "lagrange.h"
 #include "orbit.h"
 #include "render.h"
@@ -772,10 +775,382 @@ static int belt_view(void)
     }
 }
 
+/* The canvas of the views below: a character is twice as high as wide, so a unit is as many rows as
+ * half its columns. */
+#define CANVAS_COLS 76
+#define CANVAS_ROWS 21
+
+typedef struct {
+    double cx, cy, columns; /* centre of the view; columns per unit of length */
+    char at[CANVAS_ROWS][CANVAS_COLS + 1];
+} Canvas;
+
+static void canvas_clear(Canvas *canvas)
+{
+    for (int r = 0; r < CANVAS_ROWS; r++) {
+        memset(canvas->at[r], ' ', CANVAS_COLS);
+        canvas->at[r][CANVAS_COLS] = '\0';
+    }
+}
+
+static void canvas_mark(Canvas *canvas, const double place[2], char mark)
+{
+    double c = 0.5 * CANVAS_COLS + (place[0] - canvas->cx) * canvas->columns;
+    double r = 0.5 * CANVAS_ROWS - 0.5 * (place[1] - canvas->cy) * canvas->columns;
+    if (c >= 0.0 && c < CANVAS_COLS && r >= 0.0 && r < CANVAS_ROWS) {
+        canvas->at[(int)r][(int)c] = mark;
+    }
+}
+
+static void canvas_print(const Canvas *canvas, const char *eol)
+{
+    for (int r = 0; r < CANVAS_ROWS; r++) {
+        printf(" %s%s", canvas->at[r], eol);
+    }
+}
+
+/* Keys one by one and an empty screen until the program ends. Returns 0, or -1. */
+static int raw_screen(void)
+{
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return -1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    return 0;
+}
+
+static void end_frame(void)
+{
+    struct timespec tick = {0, 50 * 1000000L};
+    (void)fflush(stdout);
+    nanosleep(&tick, NULL);
+}
+
+typedef struct {
+    KeplerOrbit orbit;
+    KeplerState ship, aim; /* now, and where Kepler's equation puts the ship at the time due */
+    double time, ahead, due;
+    double miss; /* distance between ship and aim when the time came, or NaN */
+} PredictView;
+
+static void predict_aim(PredictView *view)
+{
+    view->due = view->time + view->ahead;
+    view->aim = kepler_predict(&view->orbit, view->due);
+}
+
+static void predict_start(PredictView *view)
+{
+    view->time = 0.0;
+    view->miss = NAN;
+    view->ship = kepler_predict(&view->orbit, 0.0);
+    predict_aim(view);
+}
+
+/* Fly for 0.05, stopping at the time due to compare. */
+static void predict_fly(PredictView *view)
+{
+    double rest = 0.05;
+    while (rest > 0.0) {
+        double leg = fmin(rest, view->due - view->time);
+        for (int step = 0; step < 100; step++) {
+            kepler_step(&view->ship, leg / 100.0);
+        }
+        rest -= leg;
+        view->time += leg;
+        if (view->due - view->time < 1e-9) {
+            view->miss = hypot(view->ship.x - view->aim.x, view->ship.y - view->aim.y);
+            predict_aim(view);
+        }
+    }
+}
+
+static void predict_frame(const PredictView *view, const char *eol)
+{
+    static Canvas canvas;
+    canvas.cx = -view->orbit.a * view->orbit.e;
+    canvas.cy = 0.0;
+    canvas.columns = 11.4;
+    canvas_clear(&canvas);
+    double period = kepler_period(&view->orbit);
+    for (int k = 0; k < 720; k++) {
+        KeplerState s = kepler_predict(&view->orbit, period * k / 720.0);
+        canvas_mark(&canvas, (double[2]){s.x, s.y}, '.');
+    }
+    canvas_mark(&canvas, (double[2]){0.0, 0.0}, '*');
+    canvas_mark(&canvas, (double[2]){view->aim.x, view->aim.y}, 'x');
+    canvas_mark(&canvas, (double[2]){view->ship.x, view->ship.y}, 'S');
+    canvas_print(&canvas, eol);
+    printf("e %.2f  period %.2f  t %6.2f  x: the ship at t = %.2f, by E - e sin E = M%s",
+           view->orbit.e, period, view->time, view->due, eol);
+    if (isnan(view->miss)) {
+        printf("the ship has not come to an x yet%s", eol);
+    } else {
+        printf("the last x was missed by %.1e%s", view->miss, eol);
+    }
+}
+
+/* Kepler's equation (handbook S40): mark where the ship will be, then fly there step by step.
+ * Without a terminal it prints one prediction and the arrival. */
+static int predict_view(void)
+{
+    PredictView view = {.orbit = {1.8, 0.6}, .ahead = 4.0};
+    predict_start(&view);
+    if (!isatty(STDIN_FILENO)) {
+        predict_frame(&view, "\n");
+        for (int k = 0; k < 80; k++) {
+            predict_fly(&view);
+        }
+        predict_frame(&view, "\n");
+        return 0;
+    }
+    if (raw_screen() != 0) {
+        return 1;
+    }
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if ((c == 'w' && view.orbit.e < 0.85) || (c == 's' && view.orbit.e > 0.05)) {
+                view.orbit.e += c == 'w' ? 0.1 : -0.1;
+                predict_start(&view);
+            }
+            if ((c == 'd' && view.ahead < 14.5) || (c == 'a' && view.ahead > 1.0)) {
+                view.ahead += c == 'd' ? 0.5 : -0.5;
+                predict_aim(&view);
+            }
+        }
+        predict_fly(&view);
+        (void)fputs("\033[H", stdout);
+        predict_frame(&view, "\033[K\n");
+        puts("w/s longer / rounder orbit  a/d predict a shorter / longer time ahead  q quit\033[K");
+        end_frame();
+    }
+}
+
+static void cluster_frame(const Cluster *c, const char *eol)
+{
+    static Canvas canvas;
+    static Cluster kept;
+    canvas = (Canvas){.columns = 14.0};
+    canvas_clear(&canvas);
+    for (int i = 0; i < c->n; i++) {
+        canvas_mark(&canvas, c->x[i], '*');
+    }
+    canvas_print(&canvas, eol);
+    int left = cluster_bound(c, &kept);
+    ClusterSums sums = cluster_sums(&kept);
+    double ratio = 2.0 * sums.kinetic / -sums.virial;
+    char bar[41];
+    int filled = (int)lround(20.0 * fmin(ratio, 2.0));
+    for (int k = 0; k < 40; k++) {
+        char empty = k == 19 ? '|' : ' ';
+        bar[k] = k < filled ? '=' : empty;
+    }
+    bar[40] = '\0';
+    printf("t %5.2f   2K/|W| %.3f [%s]   %d thrown out%s", c->time, ratio, bar, left, eol);
+}
+
+/* The virial theorem (handbook S41): a cold cluster falls together, bounces and settles at the
+ * mark 1. Without a terminal it prints t = 0, the collapse and t = 15. */
+static int cluster_view(void)
+{
+    static Cluster c;
+    ClusterStart start = {128, 0.1, 1};
+    if (cluster_start(&c, start) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        for (int step = 0; step <= 3000; step++) {
+            if (step == 0 || step == 240 || step == 3000) {
+                cluster_frame(&c, "\n");
+            }
+            cluster_step(&c, 0.005);
+        }
+        return 0;
+    }
+    if (raw_screen() != 0) {
+        return 1;
+    }
+    int paused = 0;
+    for (;;) {
+        char key;
+        int again = 0;
+        while (read(STDIN_FILENO, &key, 1) == 1) {
+            if (key == 'q') {
+                return 0;
+            }
+            if (key == 'p') {
+                paused = !paused;
+            }
+            if (key == ' ') {
+                start.seed++;
+                again = 1;
+            }
+            if ((key == 'w' && start.ratio < 1.85) || (key == 's' && start.ratio > 0.05)) {
+                start.ratio = fmax(0.0, start.ratio + (key == 'w' ? 0.1 : -0.1));
+                again = 1;
+            }
+        }
+        if (again && cluster_start(&c, start) != 0) {
+            return 1;
+        }
+        for (int step = 0; step < 6 && !paused; step++) {
+            cluster_step(&c, 0.005);
+        }
+        (void)fputs("\033[H", stdout);
+        cluster_frame(&c, "\033[K\n");
+        printf(
+            "started at %.1f   w/s warmer / colder start  space new stars  p pause  q quit\033[K\n",
+            start.ratio);
+        end_frame();
+    }
+}
+
+#define INFLUENCE_MOON (1.0 / 81.3)
+#define INFLUENCE_FROM 0.01
+#define INFLUENCE_TRAIL 4000
+
+typedef struct {
+    InfluenceShip ship;
+    InfluenceLaunch launch;
+    double trail[INFLUENCE_TRAIL][2]; /* places relative to the moon, not rotating */
+    int used, crashed;
+    double switched; /* time at which the planet became the better centre, or NaN */
+} InfluenceView;
+
+static int influence_begin(InfluenceView *view)
+{
+    view->used = view->crashed = 0;
+    view->switched = NAN;
+    return influence_launch(&view->ship, INFLUENCE_MOON, view->launch);
+}
+
+static void influence_fly(InfluenceView *view)
+{
+    for (int step = 0; step < 400 && !view->crashed; step++) {
+        influence_step(&view->ship, 2.5e-5);
+        view->crashed = influence_distance(&view->ship) < 0.5 * INFLUENCE_FROM;
+        if (isnan(view->switched) && influence_ratio(&view->ship) > 1.0) {
+            view->switched = view->ship.time;
+        }
+    }
+    if (view->used < INFLUENCE_TRAIL && !view->crashed) {
+        double angle = sqrt(1.0 + INFLUENCE_MOON) * view->ship.time;
+        view->trail[view->used][0] = view->ship.x - cos(angle);
+        view->trail[view->used][1] = view->ship.y - sin(angle);
+        view->used++;
+    }
+}
+
+static void influence_frame(const InfluenceView *view, const char *eol)
+{
+    static Canvas canvas;
+    canvas = (Canvas){.columns = 110.0};
+    canvas_clear(&canvas);
+    double angle = sqrt(1.0 + INFLUENCE_MOON) * view->ship.time;
+    for (int k = 0; k < 360; k++) {
+        double turn = 0.01745329251994330 * k;
+        double r = influence_switch((InfluencePlace){INFLUENCE_MOON, turn});
+        canvas_mark(&canvas, (double[2]){r * cos(angle + turn), r * sin(angle + turn)}, '.');
+    }
+    for (int k = 0; k < view->used; k++) {
+        canvas_mark(&canvas, view->trail[k], '-');
+    }
+    canvas_mark(&canvas, (double[2]){0.0, 0.0}, 'M');
+    if (view->used > 0) {
+        canvas_mark(&canvas, view->trail[view->used - 1], view->crashed ? '#' : 'S');
+    }
+    canvas_print(&canvas, eol);
+    double r = influence_distance(&view->ship);
+    const char *centre = influence_ratio(&view->ship) < 1.0 ? "the moon" : "the planet";
+    printf("launched at %.2f of the escape speed   t %.2f   %.3f from the moon   best centre: %s%s",
+           view->launch.speed, view->ship.time, r, view->crashed ? "back on the moon" : centre,
+           eol);
+    if (isnan(view->switched)) {
+        printf("dots: the switch, about (m/M)^(2/5) = %.3f from the moon M%s",
+               influence_radius(INFLUENCE_MOON), eol);
+    } else {
+        printf("crossed the dots at t = %.2f: from there on it orbits the planet%s", view->switched,
+               eol);
+    }
+}
+
+/* The sphere of influence (handbook S42): launch a ship from the moon and see whose orbit it is on.
+ * Without a terminal it prints a launch below and one above the escape speed. */
+static int influence_view(void)
+{
+    static InfluenceView view = {.launch = {INFLUENCE_FROM, 2.0, 0.95}};
+    if (influence_begin(&view) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        for (int k = 0; k < 2; k++) {
+            view.launch.speed = k == 0 ? 0.95 : 1.05;
+            if (influence_begin(&view) != 0) {
+                return 1;
+            }
+            for (int frame = 0; frame < 60; frame++) {
+                influence_fly(&view);
+            }
+            influence_frame(&view, "\n");
+        }
+        return 0;
+    }
+    if (raw_screen() != 0) {
+        return 1;
+    }
+    for (;;) {
+        char c;
+        int again = 0;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if ((c == 'w' && view.launch.speed < 1.495) ||
+                (c == 's' && view.launch.speed > 0.505)) {
+                view.launch.speed += c == 'w' ? 0.01 : -0.01;
+                again = 1;
+            }
+            if (c == 'a' || c == 'd') {
+                view.launch.direction += c == 'a' ? 0.2 : -0.2;
+                again = 1;
+            }
+            again = again || c == ' ';
+        }
+        if (again && influence_begin(&view) != 0) {
+            return 1;
+        }
+        influence_fly(&view);
+        (void)fputs("\033[H", stdout);
+        influence_frame(&view, "\033[K\n");
+        puts("w/s faster / slower launch  a/d turn it  space launch again  q quit\033[K");
+        end_frame();
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--lagrange") == 0) {
         return lagrange_output(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--predict") == 0) {
+        return predict_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--cluster") == 0) {
+        return cluster_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--influence") == 0) {
+        return influence_view();
     }
     if (argc > 1 && strcmp(argv[1], "--belt") == 0) {
         return belt_view();

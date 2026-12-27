@@ -12,9 +12,12 @@
       "requirements": [
         "REQ-assist",
         "REQ-belt",
+        "REQ-cluster",
         "REQ-decay",
         "REQ-eight",
         "REQ-ice-run",
+        "REQ-influence",
+        "REQ-kepler",
         "REQ-orbit-physics",
         "REQ-roche",
         "REQ-rotating-frame"
