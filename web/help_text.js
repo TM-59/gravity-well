@@ -83,7 +83,7 @@ export const text = {
     lose: [
       'There is no game over. Each rescue is counted under Tows.',
       'An empty tank stops the engine. Wait and fuel arrives; near the end of the run you go back to the start of the leg instead.',
-      'Flying too close to the star, too far away, or longer than 45 on one leg takes you back to the start of that leg.',
+      'Do not fly too close to the star or too far away. That, or 45 on one leg, sends you back to its start.',
       'Nothing is saved. Closing the page starts the run over.',
     ],
     unique: [
