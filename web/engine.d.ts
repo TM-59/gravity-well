@@ -168,7 +168,7 @@ interface Window {
   readonly musicView?: BgmView;
   readonly orbitView?: { readonly snapshot: OrbitSnapshot | null };
   readonly lagrangeView?: { readonly snapshot: LabSnapshot | null };
-  /** Common test hook of the playability gate (project-context rules/playability.json). */
+  /** Common test hook of the playability gate. */
   __tmGate?: object;
   /** Font sizes passed to fillText, collected by scripts/lagrange-smoke.cjs. */
   canvasFonts?: number[];
