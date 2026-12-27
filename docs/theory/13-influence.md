@@ -18,8 +18,8 @@ usual radius $r_\text{SOI}=a(m/M)^{2/5}$. To leave the moon for good, a ship at 
 escape speed $\sqrt{2Gm/r_0}$ of S06, now with the moon's mass.
 
 **Assumptions and limits.** The formula is the first term for $m\ll M$; at the ratio 1/81.3 of our own Moon the
-sphere measures 0.17 of the distance and the exact switch differs from the formula by several percent, more
-towards the planet and less away from it. Nothing happens to the ship at the sphere: it is a rule for choosing the centre, not a wall. It is smaller than the
+sphere measures 0.17 of the distance and the exact switch differs from the formula by up to 12 %: it lies farther
+out on the side away from the planet and closer in on the side towards it. Nothing happens to the ship at the sphere: it is a rule for choosing the centre, not a wall. It is smaller than the
 Hill radius $a(m/3M)^{1/3}$ of S34, within which orbits around the moon can last, only when
 $m/M<3^{-5}$; escape is sharp only for a launch deep inside.
 
