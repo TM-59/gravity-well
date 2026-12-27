@@ -93,3 +93,7 @@ Covered by: `test_eight`.
 ### REQ-belt
 Orbital resonance (`src/belt.c`): the resonance radii (q/p)^(2/3) within 1e-6 and within 0.01 au of the Kirkwood gaps for Jupiter; in the circular restricted three-body problem the asteroids excited past eccentricity 0.1 in 100 planet periods are centred within 2 % of the 2:1 radius and 3 % of the 3:2 radius, asteroids between resonances stay below 0.03, a heavier planet excites a wider band, and the belt beyond 0.86 is lost.
 Covered by: `test_belt`.
+
+### REQ-kepler
+Kepler's equation (`src/kepler.c`): solutions within 1e-12 of ten turns up to eccentricity 0.99, predicted positions within 1e-6 of the semi-major axis of the integrated orbit for seven eccentricities up to 0.9, and energy and angular momentum of the predicted states within 1e-11.
+Covered by: `test_kepler`.

@@ -17,6 +17,7 @@ test_assist
 test_decay
 test_eight
 test_belt
+test_kepler
 test-results/
 .tm-ctest/
 .tm-home/
