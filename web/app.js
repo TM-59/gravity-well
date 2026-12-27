@@ -1172,7 +1172,6 @@ const help = window.TmHelp.mount({
     voyage,
     state?.leg,
     state?.scene,
-    paused,
     $('welcome').hidden,
     $as('rate', HTMLSelectElement).value,
     getLang(),
