@@ -99,5 +99,5 @@ Kepler's equation (`src/kepler.c`): solutions within 1e-12 of ten turns up to ec
 Covered by: `test_kepler`.
 
 ### REQ-cluster
-The virial theorem (`src/cluster.c`): ½ d²I/dt² = 2K + W within 1e-4 over a collapse, the mean ratio 2K/|W| from t = 10 to 30 within 5 % of 1 from cold and hot starts, energy within 1e-3 and momentum within 1e-13.
+The virial theorem (`src/cluster.c`): ½ d²I/dt² = 2K + W within 1e-4 over a collapse, the mean ratio 2K/|W| of the stars that hold together from t = 10 to 30 within 5 % of 1 from cold and hot starts, energy within 1e-3 and momentum within 1e-13.
 Covered by: `test_cluster`.

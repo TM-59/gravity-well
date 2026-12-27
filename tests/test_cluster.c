@@ -42,11 +42,12 @@ static void test_identity(void)
     CHECK(cluster_start(&c, (ClusterStart){128, 0.2, 2}) == 0);
     ClusterSums before = cluster_sums(&c);
     double begun = before.inertia_rate, integral = 0.0;
-    for (int step = 0; step < 1000; step++) {
-        cluster_step(&c, dt);
+    const double fine = dt / 4.0;
+    for (int step = 0; step < 4000; step++) {
+        cluster_step(&c, fine);
         ClusterSums now = cluster_sums(&c);
         integral +=
-            0.5 * dt * (2.0 * before.kinetic + before.virial + 2.0 * now.kinetic + now.virial);
+            0.5 * fine * (2.0 * before.kinetic + before.virial + 2.0 * now.kinetic + now.virial);
         before = now;
     }
     double change = 0.5 * (before.inertia_rate - begun);
@@ -56,21 +57,27 @@ static void test_identity(void)
 
 static void test_settles(void)
 {
-    static Cluster c;
+    static Cluster c, kept;
     const double starts[] = {0.2, 0.5, 1.5};
     for (int i = 0; i < 3; i++) {
-        double mean = 0.0;
+        double mean = 0.0, all = 0.0, gone = 0.0;
         for (unsigned seed = 1; seed <= 4; seed++) {
             CHECK(cluster_start(&c, (ClusterStart){128, starts[i], seed}) == 0);
             for (int step = 1; step <= 6000; step++) {
                 cluster_step(&c, dt);
-                if (step > 2000 && step % 10 == 0) {
+                if (step > 2000 && step % 40 == 0) {
                     ClusterSums sums = cluster_sums(&c);
-                    mean += 2.0 * sums.kinetic / -sums.virial / 1600.0;
+                    all += 2.0 * sums.kinetic / -sums.virial / 400.0;
+                    gone += cluster_bound(&c, &kept) / 400.0;
+                    sums = cluster_sums(&kept);
+                    mean += 2.0 * sums.kinetic / -sums.virial / 400.0;
                 }
             }
         }
-        (void)printf("start at 2K/|W| = %.1f: mean over t = 10 to 30 %.4f\n", starts[i], mean);
+        (void)printf(
+            "start at 2K/|W| = %.1f: mean over t = 10 to 30 %.4f, with the %.1f stars that left "
+            "%.4f\n",
+            starts[i], mean, gone, all);
         CHECK(fabs(mean - 1.0) <= 0.05);
     }
 }

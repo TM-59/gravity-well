@@ -7,6 +7,7 @@ enum { CLUSTER_STARS = 256 };
 
 typedef struct {
     int n;
+    double mass; /* of one star */
     double time;
     double x[CLUSTER_STARS][3], v[CLUSTER_STARS][3], a[CLUSTER_STARS][3];
 } Cluster;
@@ -30,6 +31,11 @@ int cluster_start(Cluster *c, ClusterStart start);
 /* One kick-drift-kick step. */
 void cluster_step(Cluster *c, double dt);
 
+/* Energies in the frame of the centre of mass. */
 ClusterSums cluster_sums(const Cluster *c);
+
+/* The stars of c that hold together: those with positive energy among the rest are taken out, again
+ * and again until none is left. Returns how many went. */
+int cluster_bound(const Cluster *c, Cluster *kept);
 
 #endif

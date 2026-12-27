@@ -16,7 +16,9 @@ virial ratio $2K/|W|$ goes to 1, whatever it was at the start: a cluster that st
 overshoots, and rings down to 1 within a few crossing times.
 
 **Assumptions and limits.** The time average is 1 only for stars that stay together: stars thrown out carry
-kinetic energy away and hold the ratio of all stars slightly above 1. The forces are softened,
+kinetic energy away and hold the ratio of all stars above 1. A collapse from the ratio 0.2 throws out about
+ten of 128 stars; with them the average is 1.05. The settled ratio is therefore measured on the
+stars that hold together. The forces are softened,
 $m_j\mathbf d/(d^2+\varepsilon^2)^{3/2}$ with $\varepsilon=0.05$, so that close pairs need no tiny steps; then $W$ is not the
 potential energy but $-\sum_{i<j}m_im_jd^2/(d^2+\varepsilon^2)^{3/2}$, and the theorem holds with that $W$ exactly.
 Total mass 1, $G=1$, start radius 1; the free fall takes about 1.1 units.
@@ -26,12 +28,14 @@ $\mathbf F_{ij}=-\mathbf F_{ji}$, so the last sum is $\sum_{i<j}\mathbf F_{ij}\c
 side is $[\dot I(\tau)-\dot I(0)]/2\tau$, which vanishes for a bound system as $\tau$ grows. The code uses the
 kick-drift-kick leapfrog, which keeps momentum to rounding and the energy without a trend.
 
-**Code.** `cluster_start` (a uniform sphere with random velocities scaled to a chosen ratio), `cluster_step` and
+**Code.** `cluster_bound` (the stars that hold together), `cluster_start` (a uniform sphere with random velocities scaled to a chosen ratio), `cluster_step` and
 `cluster_sums` ($K$, the potential energy, $W$ and $\dot I$) in `src/cluster.c`. `./gravity-well --cluster` lets a cold cluster collapse.
 
 **Tests.** `tests/test_cluster.c`, 128 stars, steps of 0.005. `test_start`: the ratio is the chosen one within ${}10^{-12}$, momentum
 and centre of mass are 0 within ${}10^{-14}$, and the sphere's potential energy is within 10 % of $-3/5$.
-`test_identity`: over 5 units the change of $\dot I/2$ equals the integral of $2K+W$ within $10^{-4}$ (trapezoid over the steps).
-`test_settles`: from the ratios 0.2, 0.5 and 1.5, four seeds each, the average over the seeds and the times 10 to 30 is within 5 % of 1.
+`test_identity`: over 5 units the change of $\dot I/2$ equals the integral of $2K+W$ within $10^{-4}$ (trapezoid
+over steps of 0.00125; the gap falls to a quarter with half the step and is ${}7\times10^{-4}$ at 0.005).
+`test_settles`: from the ratios 0.2, 0.5 and 1.5, four seeds each, the average over the seeds and the times 10 to 30 of the stars
+that hold together is within 5 % of 1.
 `test_conservation`: over 30 units the energy holds within $10^{-3}$ of itself and the momentum within ${}10^{-13}$.
 `test_invalid_clusters` checks the refusals.
