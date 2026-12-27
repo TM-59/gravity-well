@@ -19,6 +19,7 @@ Why the program is correct, from the repository alone: every law, numerical rule
 9. [Three stars on a figure eight](09-figure-eight.md) — the periodic orbit of three equal masses on one curve, Simó's initial condition and period, the return after one period, the shared curve, and what a nudge does
 10. [Orbital resonance](10-resonances.md) — the radii at which an asteroid's period is a simple fraction of the planet's, orbits stirred at 2:1 and 3:2, the cleared zone near the planet, and what a planet on a circle cannot explain about the Kirkwood gaps
 11. [Kepler's equation](11-kepler-equation.md) — the time of flight on an ellipse and the position at any time without following the orbit
+12. [The virial theorem](12-virial.md) — a cold star cluster falls together and settles with twice its kinetic energy equal to its binding
 
 ## How the pieces depend on each other
 
@@ -63,6 +64,7 @@ flowchart TD
     S12 --> S38["S38 figure-eight choreography"]
     S02 --> S39["S39 mean-motion resonance"]
     S04 --> S40["S40 Kepler's equation"]
+    S03 --> S41["S41 virial theorem"]
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -109,6 +111,7 @@ flowchart TD
 | S38 | Figure-eight choreography: three equal masses on one curve, $T/3$ apart | [9](09-figure-eight.md) | `figures/eight-orbit.svg`, `figures/eight-closure.svg`, `figures/eight-nudge.svg` | `src/eight.c#eight_start`, `src/eight.c#eight_period`, `src/eight.c#eight_advance`, `src/eight.c#eight_energy`, `src/eight.c#eight_angular_momentum`, `src/eight.c#eight_gap` | `tests/test_eight.c#test_returns_after_one_period`, `tests/test_eight.c#test_bodies_share_one_curve`, `tests/test_eight.c#test_energy_and_momenta_hold`, `tests/test_eight.c#test_scheme_is_fourth_order`, `tests/test_eight.c#test_small_nudge_keeps_the_eight`, `tests/test_eight.c#test_rejects_bad_input`, `tests/theory_figs.c#eight-return` |
 | S39 | Mean-motion resonance at $a_{planet}(q/p)^{2/3}$; orbits stirred at 2:1 and 3:2 | [10](10-resonances.md) | `figures/belt-eccentricity.svg`, `figures/belt-mass.svg` | `src/belt.c#belt_resonance`, `src/belt.c#belt_run` | `tests/test_belt.c#test_resonance_radii_follow_keplers_third_law`, `tests/test_belt.c#test_gap_opens_at_two_to_one`, `tests/test_belt.c#test_gap_opens_at_three_to_two`, `tests/test_belt.c#test_quiet_between_resonances`, `tests/test_belt.c#test_heavier_planet_wider_gap`, `tests/test_belt.c#test_outer_belt_is_cleared`, `tests/test_belt.c#test_rejects_bad_input`, `tests/theory_figs.c#belt-band-2-1` |
 | S40 | Kepler's equation $E-e\sin E=M$: the position at any time | [11](11-kepler-equation.md) | `figures/kepler-anomaly.svg`, `figures/kepler-gap.svg` | `src/kepler.c#kepler_period`, `src/kepler.c#kepler_anomaly`, `src/kepler.c#kepler_predict`, `src/kepler.c#kepler_step` | `tests/test_kepler.c#test_equation_holds`, `tests/test_kepler.c#test_prediction_meets_the_orbit`, `tests/test_kepler.c#test_equal_areas_and_energy`, `tests/test_kepler.c#test_far_ahead`, `tests/test_kepler.c#test_invalid_orbits` |
+| S41 | Virial theorem: $\tfrac12\ddot I=2K+W$, so $2K/\lvert W\rvert\to1$ | [12](12-virial.md) | `figures/cluster-ratio.svg`, `figures/cluster-size.svg` | `src/cluster.c#cluster_start`, `src/cluster.c#cluster_step`, `src/cluster.c#cluster_sums` | `tests/test_cluster.c#test_start`, `tests/test_cluster.c#test_identity`, `tests/test_cluster.c#test_settles`, `tests/test_cluster.c#test_conservation`, `tests/test_cluster.c#test_invalid_clusters` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S05, S10 and S14 are covered only that way: the orbital elements, the Match command and the order of the integrator are exercised by the story tests and the bench but have no assertion of their own. Turning them into assertions is a follow-up.
 
