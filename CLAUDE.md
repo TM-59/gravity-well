@@ -37,6 +37,12 @@ a browser observation screen that runs the same C computation with Emscripten.
   Biome skips only generated files nobody writes by hand: `docs/narrative/{play-order,ablation,tension}.json` (`make story`) and `docs/theory/figures/values.md` (`make theory-figs`). Ruff turns off only one rule of each mutually incompatible pair (pyproject.toml names the other rule and the reason).
 - Story playback controls (#27): there are 0 time-driven story scenes (a scene waits until a choice is pressed; the bar, the demo and the clock run on game time). A PR that adds a time-driven scene must add skip, 2x fast-forward, 0.5x slow motion, pause and resume at the same time.
 
+## How to play
+
+- The How to play button sits beside Pause on every screen. `web/help.js` draws the page: it is a copy of the shared file, so do not edit it. The words and pictures are in `web/help_text.js` (Japanese and English). The flight waits while the page is open.
+- `make help-check` compares the page's numbers and button names with `src/voyage.c` and `web/i18n.js`. When a control, a limit or a label changes, change the page in the same PR.
+- The step-by-step cards (`web/howto.js`) list the onboarding cards and open from the bottom of the page.
+
 ## BGM (2026-11-27, issue #34)
 
 - Only the browser observation screen has BGM. `cue()` in `web/bgm.js` picks the track from the screen: entrance, manual flight and the Hohmann demo = orbit (the base ballad); The Ice Run hops = voyage (the battle role, pulse, 0.4x while paused); scenes = story (0.7x, 0.4x in heavy scenes); Lamp Quay = quay. All instrumental. The terminal version, GIF, CSV/SVG and `lagrange.html` are silent.

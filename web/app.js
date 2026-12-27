@@ -2,6 +2,7 @@
 import { BgmPlayer, cue } from './bgm.js';
 import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.js';
 import { createCoach } from './coach.js';
+import { icons, text } from './help_text.js';
 import { startHowTo } from './howto.js';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
 import { SCENES_JA, SPEAKERS_JA } from './story-ja.js';
@@ -1153,6 +1154,42 @@ const howto = startHowTo(coach, [
 onLang(() => {
   if ($as('howto', HTMLDialogElement).open) howto.paint();
 });
+// ------------------------------------------------------------------ how to play
+// help.js draws the page (a shared file, copied unchanged), help_text.js has its words. The flight
+// waits while the page is open and goes on only if it was running before.
+let flying = false;
+const help = window.TmHelp.mount({
+  text,
+  icons,
+  lang: getLang,
+  setLang,
+  button: () => $('help'),
+  pause: (on) => {
+    if (on) flying = Boolean(engine) && !paused;
+    if (flying) pause(on);
+  },
+  place: () => [
+    voyage,
+    state?.leg,
+    state?.scene,
+    $('welcome').hidden,
+    $as('rate', HTMLSelectElement).value,
+    getLang(),
+  ],
+  clock: () => state?.time ?? 0,
+  play: () => {
+    choose(2);
+    const answer = $('scene-options').firstElementChild;
+    if (answer instanceof HTMLElement) answer.click();
+  },
+  extra: [
+    {
+      text: { ja: '手順の札をもう一度見る', en: 'See the step-by-step cards again' },
+      run: () => $('howto-open').click(),
+    },
+  ],
+});
+$('help').addEventListener('click', help.open);
 // ------------------------------------------------------------------ music (docs/bgm.md)
 // Ballad on the welcome, manual flight and the demonstration, a pulse track while flying a leg of
 // the Ice Run, quiet music under a scene and its own track at Lamp Quay. Nothing loads before the

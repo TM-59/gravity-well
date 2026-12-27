@@ -164,6 +164,8 @@ interface LabSnapshot extends LabState {
 }
 
 interface Window {
+  /** The shared how-to-play page (web/help.js). */
+  readonly TmHelp: { mount(options: HelpOptions): { open(): void; close(): void } };
   /** The music player (web/bgm.js) for scripts/bgm-smoke.cjs. */
   readonly musicView?: BgmView;
   readonly orbitView?: { readonly snapshot: OrbitSnapshot | null };
@@ -188,4 +190,19 @@ interface BgmView {
   failed: string[];
   /** Output RMS in dBFS. */
   level: number;
+}
+
+type HelpLang = 'ja' | 'en';
+/** What web/help.js asks of the game; its header explains each entry. */
+interface HelpOptions {
+  text: Record<HelpLang, object>;
+  icons: string[];
+  lang: () => HelpLang;
+  setLang: (lang: HelpLang) => void;
+  button: () => Element | null;
+  pause: (on: boolean) => void;
+  place: () => unknown;
+  clock: () => number;
+  play: () => void;
+  extra?: { text: Record<HelpLang, string>; run: () => void }[];
 }
