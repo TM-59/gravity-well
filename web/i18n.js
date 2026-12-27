@@ -57,7 +57,7 @@ export const OBS = {
     'lab-stop':
       'The run stopped on its own rule: no step may change C by more than 1e−6, and it ends at 60 T.',
     howto: 'How to play',
-    'howto-title': 'How to play',
+    'howto-title': 'Step-by-step cards',
     'howto-close': 'Close',
     'howto-lead':
       'Each walk-through again, step by step. Practise again shows its cards once more the next time you fly that mode; it never starts, resets or answers anything, and nothing is saved.',
@@ -321,7 +321,7 @@ export const OBS = {
     'lab-level': 'L1 のくびれを比べる: 灰色の領域は選んだ C、琥珀の旅人は自分の C のまま。',
     'lab-stop': '実行は決まりで止まった: C が 1 歩で 1e−6 より変わる歩みは取らず、60 T で終わる。',
     howto: '遊び方',
-    'howto-title': '遊び方',
+    'howto-title': '手順の札',
     'howto-close': '閉じる',
     'howto-lead':
       'それぞれの導入をもう一度、手順ごとに。「もう一度練習」は、次にその航行を選んだ時に札をもう一度出すだけで、何も始めず・戻さず・答えず、何も保存しない。',

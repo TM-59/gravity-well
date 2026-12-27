@@ -10,7 +10,7 @@ EMCC    ?= emcc
 PYTHON  ?= python3
 NODE    ?= node
 
-.PHONY: all test bench story story-check web play smoke plots clean theory-figs theory-check lagrange-plots
+.PHONY: all test bench story story-check web play smoke help-check plots clean theory-figs theory-check lagrange-plots
 all: gravity-well
 
 gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/influence.c src/main.c
@@ -97,7 +97,7 @@ bench: test_flight
 	./test_flight --bench
 
 web: dist/orbit.js dist/cr3bp.js
-	cp web/index.html web/style.css web/app.js web/bgm.js web/i18n.js web/celebrate.js web/coach.js web/howto.js web/story-ja.js dist/
+	cp web/index.html web/style.css web/app.js web/bgm.js web/i18n.js web/celebrate.js web/coach.js web/howto.js web/help.js web/help_text.js web/story-ja.js dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	cp web/lagrange.html web/lagrange.css web/lagrange.js dist/
@@ -116,7 +116,11 @@ dist/cr3bp.js: $(CR3BP) src/cr3bp.h src/lagrange.h src/orbit.h
 play: web
 	$(PYTHON) -m http.server 4216 --bind localhost --directory dist
 
-smoke: web
+# Compares the how-to-play page's numbers and button names with the sources.
+help-check:
+	$(NODE) scripts/help-check.cjs
+
+smoke: web help-check
 	$(NODE) scripts/smoke.cjs
 	$(NODE) scripts/lagrange-smoke.cjs
 
