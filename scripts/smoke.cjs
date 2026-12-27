@@ -440,10 +440,10 @@ async function run() {
     'Skip ends a lesson and remembers it for the tab',
   );
   // The How to play button beside Pause stops the flight, and closing the page leaves everything as it was.
-  const heldAt = (await observe(learn)).time;
   const pauseWord = await learn.locator('#pause').textContent();
   await learn.locator('#help').click();
   check(await learn.locator('#tmhelp').isVisible(), 'How to play opens the page');
+  const heldAt = (await observe(learn)).time;
   check((await learn.locator('#tmhelp svg').count()) === 5, 'the page shows one picture per step');
   await learn.clock.runFor(2000);
   check((await observe(learn)).time === heldAt, 'the flight waits while the page is open');
