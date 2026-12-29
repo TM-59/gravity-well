@@ -115,7 +115,8 @@ async function main() {
     await page.waitForFunction(() => window.orbitView?.snapshot?.scene === 'dock');
     const s0 = await audible('story');
     assert.equal(s0.cue.gain, 0.7);
-    await page.click('#scene-options button');
+    await page.click('#scene-options .skip');
+    await page.click('#scene-options .answer');
     await page.waitForFunction(
       () => window.orbitView?.snapshot?.scene === null && !window.orbitView.snapshot.paused,
     );

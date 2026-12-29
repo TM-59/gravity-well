@@ -1,4 +1,4 @@
-// The Ice Run's scenes in Japanese (#80). The same shape as SCENES in app.js, one entry per scene, line and
+// The Ice Run's scenes in Japanese (#80). The same shape as SCENES in story-en.js, one entry per scene, line and
 // answer in the same order: the English words stay the original, and this file only translates them. The
 // costs and the effects (fuel, rings, tows, the wobble) belong to the C voyage and do not change with the words.
 // Proper names stay as they are on the board (Lamp Quay, Lark, Wick); the speakers are written in katakana.
@@ -8,7 +8,7 @@
  * @property {string} title
  * @property {string[][]} [lines]
  * @property {string[][]} [heldLines]
- * @property {string[][]} [endings]
+ * @property {string[][][]} [endings]
  * @property {string[]} options
  * @property {string} [note]
  */
@@ -114,14 +114,27 @@ export const SCENES_JA = {
     title: 'Lamp Quay',
     endings: [
       [
-        'Lamp Quay があなたの船倉の氷を受け取る。ペルは両手に灯を 1 つずつ持って、気密扉で迎える。',
-        '「1 つはタンクに」とペルが言う。「もう 1 つは港に」。2 つ目の灯は、星に向いた窓に置かれる。',
-        'イルゼの空のポッドはまだ船殻に留めてある。そこまで下りる間に彼女が言った言葉は、全部くり返せる。',
+        [
+          '',
+          'Lamp Quay があなたの船倉の氷を受け取る。気密扉の前で、ペルが両手に灯を 1 つずつ持って待っている。',
+        ],
+        ['Pell', '1 つはタンクに。もう 1 つは、港に。'],
+        ['', '2 つ目の灯は、星に向いた窓に置かれる。'],
+        [
+          '',
+          'イルゼの空のポッドは、まだ船殻に留めてある。そこへ下りる間に彼女が言った言葉を、あなたは全部くり返せる。',
+        ],
       ],
       [
-        'Lamp Quay があなたの船倉の氷を受け取る。早く着いたので、今夜、子どもたちのカップは満杯になる。',
-        'ペルは 2 つ目の灯をともし、長いあいだ何も言わない。',
-        'あなたの記録では、彼女の最後の通信は言葉の途中で切れ、どこか後ろの雑音の中にある。いまは自分で噴射を数える。',
+        [
+          '',
+          'Lamp Quay があなたの船倉の氷を受け取る。早く着いたので、今夜、子どもたちのカップは満杯になる。',
+        ],
+        ['', 'ペルは 2 つ目の灯をともし、長いあいだ何も言わない。'],
+        [
+          '',
+          'あなたの記録では、彼女の最後の通信は言葉の途中で切れて、後ろのどこか、雑音の中にある。いまは自分で噴射を数える。',
+        ],
       ],
     ],
     options: ['もう一度始める'],

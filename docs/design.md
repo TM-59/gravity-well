@@ -14,7 +14,8 @@ The structure as derived from the current code. JavaScript only draws and reads 
 | `src/voyage.c` / `voyage.h` | The Ice Run. The transfers of the 5 hops, scene triggers, and how fuel, the target ring, display wobble and rescue work |
 | `src/voyage_web.c` | the WASM interface `vw_reset` / `vw_tick` / `vw_answer` / `vw_value` (all story effects enabled with `VE_ALL`) |
 | `src/main.c`, `render.c`, `svg.c`, `gif.c` | terminal display, CSV/SVG, GIF output |
-| `web/index.html`, `style.css`, `app.js` | the observation screen layout, the lines (`SCENES`), drawing and input |
+| `web/index.html`, `style.css`, `app.js` | the observation screen layout, drawing and input |
+| `web/story-en.js`, `story-ja.js`, `voices.js`, `story-view.js` | the lines and who speaks, the cut into pages of one voice each, the reading panel |
 | `tests/` | unit tests, the story bench (`story_bench.c`), a human-like autopilot (`voyage_policy.h`) |
 | `scripts/smoke.cjs` | checks that drive the real WASM with keys, clicks and touch, and real screen captures |
 | `tests/test_cr3bp.c`, `scripts/lagrange-smoke.cjs` | independent roots, conservation, order, curves and API boundaries; the native/WASM match and real PC/touch in portrait and landscape |

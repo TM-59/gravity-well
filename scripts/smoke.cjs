@@ -92,6 +92,15 @@ async function capture(page, name) {
 /* A pilot that only reads the screen's numbers and Ilse's count: Raise/Lower until the far side of the orbit touches the
  * ring (or her "cut"), coast to the ring (or her "now"), Match until the error is tiny; on the pod's ring, engine off. */
 /**
+ * Goes to the last page of the open scene, where its answers are.
+ * @param {import('playwright').Page} page
+ * @param {boolean} [skip] in one press; otherwise page after page with Next
+ */
+async function toAnswers(page, skip = true) {
+  const button = page.locator(skip ? '#scene-options .skip' : '#scene-options .next');
+  while (await button.count()) await button.click();
+}
+/**
  * @param {import('playwright').Page} page
  * @param {{ route: number, ilse: number, shots: boolean }} plan
  */
@@ -164,8 +173,9 @@ async function flyIceRun(page, { route, ilse, shots }) {
           if (shots && v.scene === 'ilse') await capture(page, 'ice-run-bottom');
           if (v.scene !== 'flare')
             check(v.result === 'quiet', 'a heavy scene shows the leg as one plain line');
+          await toAnswers(page);
           await page
-            .locator('#scene-options button')
+            .locator('#scene-options .answer')
             .nth(v.scene === 'ilse' ? ilse : 0)
             .click();
           await page.clock.runFor(200);
@@ -178,13 +188,21 @@ async function flyIceRun(page, { route, ilse, shots }) {
           check(v.result === 'quay', 'Lamp Quay stacks up the whole run');
           if (shots) await capture(page, 'ice-run-ending');
           await page.clock.resume();
-          return { order, ending: v.ending, endingText: v.sceneText, heavyQuiet, time: v.time };
+          return {
+            order,
+            ending: v.ending,
+            endingText: v.story?.all ?? '',
+            heavyQuiet,
+            time: v.time,
+          };
         }
         if (v.scene === 'route' || v.scene === 'beacon')
           check(v.result === 'cleared', 'an ordinary leg opens its scene with the result');
         if (shots && v.scene === 'route') await capture(page, 'ice-run-choice');
+        // The dock is read with Next, one voice a page; the others jump to their answers (#133).
+        await toAnswers(page, v.scene !== 'dock');
         await page
-          .locator('#scene-options button')
+          .locator('#scene-options .answer')
           .nth(v.scene === 'route' ? route : 0)
           .click();
         if (v.scene === 'route' || v.scene === 'beacon') {
@@ -327,6 +345,7 @@ async function run() {
     'ice run, held the heading: the other ending',
   );
   check(held.time < ice.time, 'holding the heading arrives on an earlier clock');
+  await toAnswers(page);
   await page.getByRole('button', { name: 'Start again' }).click();
   check(
     (await observe(page)).time === 0 && (await observe(page)).scene === 'dock',
@@ -369,7 +388,8 @@ async function run() {
     .locator('#scene-text p')
     .evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).fontSize)));
   check(Math.min(...sizes) >= 13, 'scene text readable on a phone');
-  await mobile.locator('#scene-options button').first().click();
+  await toAnswers(mobile);
+  await mobile.locator('#scene-options .answer').first().click();
   // #85: on a narrow chart (a phone held sideways) the corner gauge stays outside the drawn circle.
   await mobile.setViewportSize({ width: 667, height: 375 });
   await mobile.clock.runFor(300);
@@ -546,12 +566,23 @@ async function run() {
     'the open scene switches language',
   );
   check((await observe(ja)).heavyLog.length === 0, 'switching language does not reopen the scene');
-  await ja.click('#lang');
+  // The log lists what has been read, and the switch keeps the line on screen (#133).
+  await ja.click('#scene-options .next');
+  await ja.click('#scene-log');
   check(
-    (await ja.locator('#scene-options button').first().textContent()) === '港を離れる',
+    (await ja.locator('#scene-history .row').count()) === 2,
+    'the log lists the two lines read',
+  );
+  await ja.click('#scene-log');
+  await ja.click('#lang');
+  check((await observe(ja)).story?.all.includes('噴射は 2 回') ?? false, 'the pages in Japanese');
+  check(/港が出せる分/.test((await observe(ja)).sceneText ?? ''), 'the same line stays on screen');
+  await toAnswers(ja);
+  check(
+    (await ja.locator('#scene-options .answer').first().textContent()) === '港を離れる',
     'the answer in Japanese',
   );
-  await ja.locator('#scene-options button').first().click();
+  await ja.locator('#scene-options .answer').first().click();
   await ja.clock.runFor(100);
   check(
     (await ja.textContent('#step-label')) === '区間 1 / 5 · 港を出る',
