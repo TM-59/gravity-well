@@ -1417,10 +1417,11 @@ body[data-mode="voyage"] .flight-only {
   padding: 84px max(18px, calc(50vw - 520px)) 20px;
   background: #0c1720;
 }
-/* The language and the music stay in reach above an open scene. */
+/* The language and the music stay in reach above an open scene. Sticky keeps the bar's place in the page, so the
+   chart does not move when the scene closes. */
 body:has(#scene:not([hidden])) .masthead {
-  position: fixed;
-  inset: 0 0 auto;
+  position: sticky;
+  top: 0;
   z-index: 41;
   background: #0a1118e0;
 }
