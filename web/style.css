@@ -144,10 +144,232 @@ main {
   background: #07131e;
 }
 .hero > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 70% 48%;
+}
+#hero-art-next {
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+}
+#hero-art-next.fade-in {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #hero-art-next {
+    transition: none;
+  }
+}
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.records-open {
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.records-open.fresh {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber) inset;
+}
+#gw-records {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(9, 19, 28, 0.97);
+  color: #e6eef4;
+  overflow: auto;
+  padding: 14px 16px 24px;
+  box-sizing: border-box;
+  touch-action: pan-y;
+}
+#gw-records[hidden] {
+  display: none;
+}
+.gwrec-inner {
+  max-width: 900px;
+  margin: 0 auto;
+}
+.gwrec-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgba(9, 19, 28, 0.98);
+  padding: 4px 0 10px;
+  border-bottom: 1px solid #243848;
+}
+.gwrec-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.gwrec-h {
+  margin: 0;
+  font-size: 22px;
+  color: var(--amber);
+}
+.gwrec-summary-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: auto;
+}
+.gwrec-pct {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--cyan);
+}
+.gwrec-count {
+  font-size: 15px;
+  color: #b8c8d3;
+}
+.gwrec-close {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 48px;
+  min-width: 92px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 2px solid var(--amber);
+  background: var(--amber);
+  color: #09131c;
+  cursor: pointer;
+}
+.gwrec-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: #1a2d3d;
+  overflow: hidden;
+}
+.gwrec-fill {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+}
+.gwrec-shelf {
+  margin-top: 16px;
+}
+.gwrec-shelf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.gwrec-shelf-head h3 {
+  margin: 0;
+  font-size: 17px;
+  color: #e6eef4;
+}
+.gwrec-shelf-stat {
+  font-size: 14px;
+  color: #b8c8d3;
+}
+.gwrec-shelf-meter {
+  height: 6px;
+}
+.gwrec-grid {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.gwrec-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid #2e485c;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #112131;
+}
+.gwrec-card.locked {
+  border-style: dashed;
+  border-color: #3a5264;
+  background: #0c1824;
+}
+.gwrec-icon {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #193246;
+  border: 1px solid var(--amber);
+}
+.gwrec-icon.locked {
+  background: #7e8d99;
+  border: 2px solid #c2d0da;
+}
+.gwrec-svg {
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+.gwrec-body {
+  min-width: 0;
+  flex: 1;
+}
+.gwrec-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gwrec-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e6eef4;
+}
+.gwrec-new {
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--amber);
+  color: #09131c;
+  border-radius: 5px;
+  padding: 0 6px;
+}
+.gwrec-text {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b8c8d3;
+}
+@media (max-height: 450px) {
+  #gw-records {
+    padding: 8px 14px 16px;
+  }
+  .gwrec-bar {
+    margin-bottom: 6px;
+  }
+  .gwrec-h {
+    font-size: 18px;
+  }
+  .gwrec-pct {
+    font-size: 20px;
+  }
+  .gwrec-shelf {
+    margin-top: 10px;
+  }
+  .gwrec-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .gwrec-card {
+    padding: 8px 10px;
+  }
 }
 .hero:after {
   content: "";

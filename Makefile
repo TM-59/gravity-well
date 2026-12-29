@@ -97,7 +97,7 @@ bench: test_flight
 	./test_flight --bench
 
 web: dist/orbit.js dist/cr3bp.js
-	cp web/index.html web/style.css web/app.js web/bgm.js web/i18n.js web/celebrate.js web/coach.js web/howto.js web/help.js web/help_text.js web/story-ja.js dist/
+	cp web/index.html web/style.css web/app.js web/bgm.js web/i18n.js web/celebrate.js web/coach.js web/howto.js web/help.js web/help_text.js web/story-ja.js web/records.js dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	cp web/lagrange.html web/lagrange.css web/lagrange.js dist/
@@ -107,7 +107,7 @@ web: dist/orbit.js dist/cr3bp.js
 
 dist/orbit.js: src/orbit.c src/orbit.h src/flight.c src/flight.h src/voyage.c src/voyage.h src/voyage_web.c
 	mkdir -p dist
-	$(EMCC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror src/orbit.c src/flight.c src/voyage.c src/voyage_web.c --no-entry -sMODULARIZE -sEXPORT_NAME=createOrbit -sENVIRONMENT=web -sFILESYSTEM=0 -sEXPORTED_FUNCTIONS='["_flight_reset","_flight_steer","_flight_throttle","_flight_tick","_flight_value","_vw_reset","_vw_command","_vw_tick","_vw_answer","_vw_value"]' -o $@
+	$(EMCC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror src/orbit.c src/flight.c src/voyage.c src/voyage_web.c --no-entry -sMODULARIZE -sEXPORT_NAME=createOrbit -sENVIRONMENT=web,node -sFILESYSTEM=0 -sEXPORTED_FUNCTIONS='["_flight_reset","_flight_steer","_flight_throttle","_flight_tick","_flight_value","_vw_reset","_vw_command","_vw_tick","_vw_answer","_vw_value"]' -o $@
 
 dist/cr3bp.js: $(CR3BP) src/cr3bp.h src/lagrange.h src/orbit.h
 	mkdir -p dist

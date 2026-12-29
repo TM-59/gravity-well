@@ -44,3 +44,17 @@ Manual mode has the moon's pull and the Hohmann demo the star only; the differen
 Real screens are `images/observatory.jpg`, `manual-flight.jpg`, `transfer.jpg`, `circularized.jpg` and `mobile.jpg`.
 The measurements and checks are in [validation.md](validation.md) and [validation.json](validation.json).
 The art score is a proxy metric for the materials and does not measure how good the pictures are or how fun the play is. A person's first play and real devices are unverified.
+
+## Progress-responsive title hero stages (#131)
+
+Five lighting and atmosphere stages (`assets/art/title-stage-0.jpg` through `assets/art/title-stage-4.jpg`, 1600 × 534 progressive JPEG, 42–87 KB each) are derived directly from the original `assets/art/observatory.jpg` illustration using Pillow color-channel relighting and screen-blended bloom masks (no external APIs, no third-party assets, and no bare geometric placeholders):
+
+| Stage | File | Trigger (from `gravity-well.collection.v1`) | Visual change |
+|---|---|---|---|
+| 0 | `assets/art/title-stage-0.jpg` | Initial state (`0%`) | Deep eclipse: cold shadowed space, dark limb, engines off |
+| 1 | `assets/art/title-stage-1.jpg` | First unlock (`>= 1` record) | Cyan ion engine plumes and blue hull rim-light flare against dark space |
+| 2 | `assets/art/title-stage-2.jpg` | Early progress (`>= 25%` or buoy/beacon) | Golden amber sun limb illuminating the ivory and copper tug |
+| 3 | `assets/art/title-stage-3.jpg` | Late crisis (`>= 55%` or `flare`/`ilse`/`silence`) | Crimson-orange solar flare corona sweeping over the horizon and hull |
+| 4 | `assets/art/title-stage-4.jpg` | Any ending reached or `>= 85%` | Radiant golden-white sunrise over Lamp Quay flooding the upper sky |
+
+Only the single active stage image is loaded on entry; advancing a stage crossfades smoothly (`1.4s`, instant under `prefers-reduced-motion: reduce`).
