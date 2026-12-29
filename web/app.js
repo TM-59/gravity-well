@@ -5,7 +5,23 @@ import { createCoach } from './coach.js';
 import { icons, text } from './help_text.js';
 import { startHowTo } from './howto.js';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
+import {
+  buttonLabel,
+  completionPercent,
+  ITEMS,
+  loadRecords,
+  mountRecordsModal,
+  observeFlight,
+  observeVoyage,
+  saveRecords,
+  TITLE_STAGE_COUNT,
+  titleStage,
+  titleStageAsset,
+} from './records.js';
+import { CAST, SCENES } from './story-en.js';
 import { SCENES_JA, SPEAKERS_JA } from './story-ja.js';
+import { createStoryView } from './story-view.js';
+import { pagesOf } from './voices.js';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -152,152 +168,10 @@ const pressed = (name) =>
   name !== undefined && (keys.has(name) || [...pointers.values()].includes(name));
 
 // ------------------------------------------------------------------ The Ice Run: words
-// Scenes open where the C voyage says (src/voyage.c); the words live here. Index = VS_* in src/voyage.h.
-/**
- * @typedef {object} Scene
- * @property {string} id
- * @property {string} title
- * @property {string[][]} [lines]
- * @property {string[][]} [heldLines]
- * @property {string[][]} [endings]
- * @property {string[]} options
- * @property {boolean} [heavy]
- * @property {string} [note]
- */
-/** @type {Scene[]} */
-const SCENES = [
-  {
-    id: 'dock',
-    title: 'Inner Dock, last shift',
-    lines: [
-      ['Ilse', "That's the last of the ice in your hold. Lamp Quay drinks it or nobody does."],
-      [
-        'Ilse',
-        "I've put in what the dock can spare. It isn't much. Two burns, not three. Every extra burn is water you didn't deliver.",
-      ],
-      [
-        'Ilse',
-        "The reserve pod stays here with me. Somebody keeps the pumps turning until you're clear.",
-      ],
-      [
-        'Ilse',
-        "I'll call your burns while you're in range. Go on, Wren. The ring at one and a half.",
-      ],
-    ],
-    note: 'Hold RAISE until the dashed orbit touches the green ring, coast to it, then hold MATCH until the orbit is round.',
-    options: ['Cast off'],
-  },
-  {
-    id: 'route',
-    title: 'Two buoys still lit',
-    lines: [
-      [
-        'Pell',
-        'Wren, Lamp Quay. Pell on the board. Our tanks dropped below the marks this morning. The kids are on half cups.',
-      ],
-      [
-        'Pell',
-        "Two buoys are still lit on your way out. Lark is close, but the evacuation ships drained it. Wick is way up the well, and its keeper says he'll fire his spare fuel down to you if you come his way.",
-      ],
-      ['Ilse', 'Close is quick. Far is fuel. Pick one and stop looking at the other.'],
-    ],
-    options: [
-      'Make for Lark, the near buoy (short climb)',
-      'Climb to Wick, the far buoy (long climb, fuel sent down)',
-    ],
-  },
-  {
-    id: 'beacon',
-    title: 'A lamp on the Quay',
-    lines: [
-      ['Pell', "I see you! You're on the board, Wren. A real blip, not a guess!"],
-      [
-        'Pell',
-        "I'm lighting the first lamp on the Quay. One for every tank that comes home. Two more hops and yours is the second.",
-      ],
-      ['Ilse', "Take what's in the buoy's cache. Don't thank it."],
-    ],
-    note: 'The cache goes into your tank. With it, the flare is less likely to boil you dry and leave you drifting for a drone.',
-    options: ['Take the cache aboard'],
-  },
-  {
-    id: 'flare',
-    title: 'Three weeks early',
-    heavy: true,
-    lines: [
-      ['Ilse', 'Wren. Look sunward.'],
-      ['Pell', "That isn't a sunrise. They said three weeks. They told us three weeks!"],
-      [
-        'Ilse',
-        "Shouting won't cool it. Drop down to the ring at one point eight while the front is still coming. When it reaches us your tank will boil off and the readout will jump. Don't trust a number that won't sit still.",
-      ],
-    ],
-    options: ['Drop below the front'],
-  },
-  {
-    id: 'ilse',
-    title: "The dock's last call",
-    heavy: true,
-    lines: [
-      ['Ilse', 'Wren. The dock is inside the flare. The hull is past the red line and climbing.'],
-      [
-        'Ilse',
-        "No. I'm not coming. The pumps need a hand on them or the reserve boils away, and I'm the hand.",
-      ],
-      [
-        'Ilse',
-        "I've sent the reserve pod down to the ring at one point six. Fetch it or don't. You'll be later to the Quay if you do, and I'll be on this channel a little longer. That's all it buys you.",
-      ],
-      ['Pell', "Ilse, there's room here! There's room, we can make room, we can—"],
-      ['Ilse', 'Pell. Count the cups.'],
-    ],
-    options: [
-      'Turn back for her pod (a detour, then a wait while it pumps)',
-      'Hold the heading for Lamp Quay',
-    ],
-  },
-  {
-    id: 'silence',
-    title: 'Static',
-    heavy: true,
-    lines: [
-      [
-        'Ilse',
-        "Pod's in your hands. Two burns now. Not three. It's warm in here, Wren. Tell Pell to light it anyway.",
-      ],
-      ['', 'The channel hisses. Nobody calls the next burn.'],
-      ['You', 'Two burns. Not three.'],
-    ],
-    heldLines: [
-      ['Ilse', "Wren, the pod's gone past you, never mind it. Two burns. Not th—"],
-      ['', 'The channel hisses. Nobody calls the next burn.'],
-      ['You', 'Two burns. Not three.'],
-    ],
-    note: 'From here, nobody steadies your readout. If the tank runs dry, only Lamp Quay can reach you, and its tug drags you back to the start of the leg.',
-    options: ['Fly on'],
-  },
-  {
-    id: 'quay',
-    title: 'Lamp Quay',
-    endings: [
-      [
-        'Lamp Quay takes your hold of ice. Pell meets you at the lock with a lamp in each hand.',
-        '"One for the tank," Pell says, "and one for the dock." The second lamp goes in the window that faces the star.',
-        "Ilse's empty pod is still clamped to your hull. You can repeat every word she said on the way down to it.",
-      ],
-      [
-        'Lamp Quay takes your hold of ice. You came in early, and the kids get full cups tonight.',
-        "Pell lights the second lamp and doesn't say anything for a long time.",
-        'Your log has her last call cut off in the middle of a word, somewhere behind you in the static. You count your own burns now.',
-      ],
-    ],
-    options: ['Start again'],
-  },
-];
-
+// Scenes open where the C voyage says (src/voyage.c); their words are in web/story-en.js.
 /**
  * The words of `s` in the page's language: the English original, or its Japanese translation (#80).
- * @param {Scene} s
+ * @param {import('./story-en.js').Scene} s
  */
 function wordsOf(s) {
   return getLang() === 'ja' ? (SCENES_JA[s.id] ?? s) : s;
@@ -339,7 +213,7 @@ function untranslated() {
 }
 /**
  * A speaker of `s` with no Japanese name.
- * @param {Scene} s
+ * @param {import('./story-en.js').Scene} s
  * @param {import('./story-ja.js').SceneWords} ja
  */
 function who(s, ja) {
@@ -398,6 +272,7 @@ function reset(mode, start = true) {
   burstAt = -BURST_SECONDS;
   bannerSeen = false;
   heavyLog.length = 0;
+  story.forget();
   $as('rate', HTMLSelectElement).value = mode === 1 ? '4' : '1';
   for (const button of controlButtons) {
     button.disabled = mode === 1;
@@ -408,6 +283,36 @@ function reset(mode, start = true) {
 }
 
 // ------------------------------------------------------------------ scenes
+/**
+ * The picture of a scene; Lamp Quay has one per ending. In the others you are in the cockpit, on the channel.
+ * @type {Record<string, string[]>}
+ */
+const SCENE_ART = {
+  dock: ['dock'],
+  beacon: ['beacon'],
+  flare: ['flare'],
+  quay: ['quay-pod', 'quay-early'],
+};
+const story = createStoryView({
+  box: $('scene'),
+  label: obs,
+  name: (who) => (getLang() === 'ja' ? (SPEAKERS_JA[who] ?? who) : who),
+  face: (who) => `art/face-${who.toLowerCase()}.jpg`,
+});
+/** The guide line of the open scene; a language switch keeps it. */
+let openHint = '';
+/**
+ * The lines of a scene on this run, [speaker or '', words], in the language of the moment.
+ * @param {import('./story-en.js').Scene} s
+ * @param {number} ending
+ * @param {number} turned
+ * @returns {string[][]}
+ */
+function sceneLines(s, ending, turned) {
+  const words = wordsOf(s);
+  if (words.endings) return words.endings[ending === 0 ? 0 : 1];
+  return words.heldLines && turned === 1 ? words.heldLines : (words.lines ?? []);
+}
 /** True while a language switch redraws the open scene: it is the same scene, not a new one. */
 let relabeling = false;
 function showScene() {
@@ -433,55 +338,42 @@ function showScene() {
     });
   const words = wordsOf(s);
   fallback(box, false);
-  $('scene-title').textContent = words.title;
-  const text = $('scene-text');
-  text.replaceChildren();
-  const result = legResult(s);
-  if (result) text.append(result);
-  const lines = words.endings
-    ? words.endings[state.ending === 0 ? 0 : 1].map((line) => ['', line])
-    : words.heldLines && state.turned === 1
-      ? words.heldLines
-      : (words.lines ?? []);
-  for (const [speaker, line] of lines) {
-    const p = document.createElement('p');
-    if (speaker) {
-      const b = document.createElement('b');
-      b.textContent = getLang() === 'ja' ? (SPEAKERS_JA[speaker] ?? speaker) : speaker;
-      p.append(b, ' ');
-    } else p.className = 'narration';
-    p.append(line);
-    text.append(p);
-  }
   // B3 (#75): the first conversation says how to close it, the first choice that the choice is the player's.
-  const hint = s.options.length > 1 ? 'coach-choose' : 'coach-close';
-  if (!sceneHints.has(hint)) {
+  if (!relabeling) {
+    const hint = s.options.length > 1 ? 'coach-choose' : 'coach-close';
+    openHint = sceneHints.has(hint) ? '' : hint;
     sceneHints.add(hint);
-    const p = document.createElement('p');
-    p.className = 'note coach-hint';
-    p.lang = getLang();
-    p.textContent = obs(hint);
-    text.append(p);
   }
-  if (words.note) {
-    const p = document.createElement('p');
-    p.className = 'note';
-    p.textContent = words.note;
-    text.append(p);
-  }
-  const options = $('scene-options');
-  options.replaceChildren();
-  words.options.forEach((label, option) => {
-    const button = document.createElement('button');
-    button.textContent = label;
-    if (!option) button.className = 'primary';
-    button.onclick = () => answer(option);
-    options.append(button);
-  });
+  const { ending, turned } = state;
+  const lines = () => sceneLines(s, ending, turned);
+  const result = legResult(s);
+  const card = s.heavy ? null : result;
+  document.getElementById('scene-result')?.remove();
+  // A heavy scene says how far the run is in one quiet line under its title, not on a card.
+  if (result && !card) $('scene-head').after(result);
   $('banner').hidden = true;
-  box.scrollTop = 0;
-  const first = options.firstElementChild;
-  if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+  const scene = {
+    title: words.title,
+    tone: box.className,
+    pages: pagesOf(
+      { id: s.id, lines: lines(), note: words.note, result: Boolean(card) },
+      CAST,
+      getLang(),
+    ),
+    hint: openHint ? obs(openHint) : '',
+    options: words.options,
+    result: card,
+    answer,
+    // The run is over and this panel covers the flight buttons, so the last page has the way back to them.
+    leave: s.endings ? () => choose(0) : null,
+    lines,
+  };
+  if (relabeling) story.reword(scene);
+  else {
+    const art = SCENE_ART[s.id] ?? ['cockpit'];
+    story.picture(`art/scene-${art[s.endings && ending !== 0 ? 1 : 0]}.jpg`);
+    story.open(scene);
+  }
 }
 // Scenes that open because a leg was cleared (src/voyage.c clear_leg), and the summary at their top (#72).
 const CLEAR_SCENES = ['route', 'beacon', 'ilse', 'silence', 'quay'];
@@ -489,7 +381,7 @@ const CLEAR_SCENES = ['route', 'beacon', 'ilse', 'silence', 'quay'];
  * The leg's result at the top of the scene it opened: large and green after an ordinary leg, a single
  * plain line under a heavy scene (no colour of success), and the whole run stacked up at Lamp Quay.
  * Tows are listed as what they are, failures that cost the run, never as achievements.
- * @param {Scene} s
+ * @param {import('./story-en.js').Scene} s
  */
 function legResult(s) {
   if (!state || !CLEAR_SCENES.includes(s.id)) return null;
@@ -598,6 +490,9 @@ function update() {
           : 's-manual-coast';
   say($('status'), statusKey);
   $('banner').hidden = true;
+  afterRecordChange(
+    observeFlight(recordsState, { mode: state.mode, status: state.status, dv: state.dv }),
+  );
 }
 function updateVoyage() {
   if (!state) return;
@@ -662,6 +557,15 @@ function updateVoyage() {
           : 'vb-tow',
   );
   banner.dataset.kind = state.banner === 1 ? 'clear' : 'fail';
+  afterRecordChange(
+    observeVoyage(recordsState, {
+      sceneId: state.scene >= 0 ? (SCENES[state.scene]?.id ?? null) : null,
+      leg: state.leg,
+      route: state.route,
+      ending: state.ending,
+      tows: state.tows,
+    }),
+  );
 }
 
 // ------------------------------------------------------------------ drawing
@@ -1179,8 +1083,7 @@ const help = window.TmHelp.mount({
   clock: () => state?.time ?? 0,
   play: () => {
     choose(2);
-    const answer = $('scene-options').firstElementChild;
-    if (answer instanceof HTMLElement) answer.click();
+    answer(0);
   },
   extra: [
     {
@@ -1190,6 +1093,105 @@ const help = window.TmHelp.mount({
   ],
 });
 $('help').addEventListener('click', help.open);
+// ------------------------------------------------------------------ records and evolving hero (#131)
+const recordsState = loadRecords();
+let activeTitleStage = titleStage(recordsState);
+let activeArtSrc = titleStageAsset(activeTitleStage);
+const heroArt = $as('hero-art', HTMLImageElement);
+const heroArtNext = $as('hero-art-next', HTMLImageElement);
+
+/**
+ * Loads one hero stage image lazily (only the active stage is fetched on startup).
+ * @param {number} stage
+ * @param {boolean} animate
+ * @returns {Promise<void>}
+ */
+function applyTitleStage(stage, animate) {
+  const clamped = Math.max(0, Math.min(TITLE_STAGE_COUNT - 1, Math.floor(stage)));
+  const src = titleStageAsset(clamped);
+  const img = new Image();
+  img.src = src;
+  return img
+    .decode()
+    .then(() => {
+      activeTitleStage = clamped;
+      activeArtSrc = src;
+      if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches || !heroArt.src) {
+        heroArtNext.classList.remove('fade-in');
+        heroArt.src = src;
+      } else {
+        heroArtNext.src = src;
+        heroArtNext.classList.remove('fade-in');
+        void heroArtNext.offsetWidth;
+        heroArtNext.classList.add('fade-in');
+        setTimeout(() => {
+          heroArt.src = src;
+          heroArtNext.classList.remove('fade-in');
+        }, 1450);
+      }
+      syncRecordsView();
+    })
+    .catch(() => {
+      if (!heroArt.src) heroArt.src = src;
+      syncRecordsView();
+    });
+}
+void applyTitleStage(activeTitleStage, false);
+
+function syncRecordsButtons() {
+  const label = buttonLabel(recordsState, getLang());
+  const fresh = recordsState.unseen.size > 0;
+  for (const btn of buttons('.records-open')) {
+    btn.textContent = label;
+    btn.classList.toggle('fresh', fresh);
+  }
+}
+
+let recordsFlying = false;
+const recordsModal = mountRecordsModal({
+  state: recordsState,
+  getLang,
+  onPause: (on) => {
+    if (on) recordsFlying = Boolean(engine) && !paused;
+    if (recordsFlying) pause(on);
+  },
+  onViewed: () => {
+    syncRecordsButtons();
+    syncRecordsView();
+  },
+});
+
+function syncRecordsView() {
+  window.recordsView = {
+    percent: completionPercent(recordsState),
+    unlocked: recordsState.unlocked.size,
+    total: ITEMS.length,
+    stage: activeTitleStage,
+    stageCount: TITLE_STAGE_COUNT,
+    artSrc: activeArtSrc,
+    open: () => recordsModal.open(),
+    close: () => recordsModal.close(),
+    previewStage: (stage) => applyTitleStage(stage, false),
+  };
+}
+
+/** @param {boolean} changed */
+function afterRecordChange(changed) {
+  if (!changed) return;
+  saveRecords(recordsState);
+  syncRecordsButtons();
+  const nextStage = titleStage(recordsState);
+  if (nextStage > activeTitleStage) {
+    void applyTitleStage(nextStage, true);
+  }
+  syncRecordsView();
+}
+
+for (const btn of buttons('.records-open')) {
+  btn.addEventListener('click', () => recordsModal.open());
+}
+syncRecordsButtons();
+syncRecordsView();
 // ------------------------------------------------------------------ music (docs/bgm.md)
 // Ballad on the welcome, manual flight and the demonstration, a pulse track while flying a leg of
 // the Ice Run, quiet music under a scene and its own track at Lamp Quay. Nothing loads before the
@@ -1222,6 +1224,8 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  syncRecordsButtons();
+  recordsModal.refresh();
 });
 langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
 setLang(startLang());
@@ -1271,6 +1275,7 @@ Object.defineProperty(window, 'orbitView', {
         bannerText: $('banner').textContent,
         heavyLog: heavyLog.map((h) => ({ ...h })),
         sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
+        story: $('scene').hidden ? null : story.view(),
         burst: performance.now() / 1000 - burstAt < BURST_SECONDS,
         coach: coach.view(),
         untranslated: untranslated(),
