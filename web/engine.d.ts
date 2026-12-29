@@ -100,6 +100,18 @@ interface HeavyEntry {
   bannerShown: boolean;
 }
 
+/** What the reading panel shows (web/story-view.js). */
+interface StoryShown {
+  page: number;
+  pages: number;
+  kind: string | null;
+  who: string;
+  /** the words of every page of the scene, one page a line */
+  all: string;
+  /** address of the picture on screen, '' while there is none */
+  art: string;
+}
+
 /** window.orbitView.snapshot: read-only observation for the smoke test and the playability gate. */
 interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   paused: boolean;
@@ -109,7 +121,10 @@ interface OrbitSnapshot extends Omit<OrbitState, 'scene'> {
   bannerShown: boolean;
   bannerText: string | null;
   heavyLog: HeavyEntry[];
+  /** the words of the page on screen */
   sceneText: string | null;
+  /** the page of the open scene (web/story-view.js view()), null when no scene is open */
+  story: StoryShown | null;
   /** The leg-cleared burst is on the chart (#70). */
   burst: boolean;
   /** The result block at the top of the open scene: cleared, quiet or quay (#72). */

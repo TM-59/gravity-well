@@ -10,7 +10,7 @@ EMCC    ?= emcc
 PYTHON  ?= python3
 NODE    ?= node
 
-.PHONY: all test bench story story-check web play smoke help-check plots clean theory-figs theory-check lagrange-plots
+.PHONY: all test bench story story-check web play smoke help-check voices-check voices-smoke plots clean theory-figs theory-check lagrange-plots
 all: gravity-well
 
 gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/influence.c src/main.c
@@ -97,7 +97,7 @@ bench: test_flight
 	./test_flight --bench
 
 web: dist/orbit.js dist/cr3bp.js
-	cp web/index.html web/style.css web/app.js web/bgm.js web/i18n.js web/celebrate.js web/coach.js web/howto.js web/help.js web/help_text.js web/story-ja.js web/records.js dist/
+	cp web/index.html web/style.css web/app.js web/bgm.js web/i18n.js web/celebrate.js web/coach.js web/howto.js web/help.js web/help_text.js web/story-en.js web/story-ja.js web/story-view.js web/voices.js web/records.js dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	cp web/lagrange.html web/lagrange.css web/lagrange.js dist/
@@ -120,7 +120,15 @@ play: web
 help-check:
 	$(NODE) scripts/help-check.cjs
 
-smoke: web help-check
+# One voice a page in every scene, branch and ending, in both languages (no browser).
+voices-check:
+	$(NODE) scripts/voices-test.mjs
+
+# Every page of every scene on a desktop and a phone held both ways (local only).
+voices-smoke: web voices-check
+	$(NODE) scripts/voices-smoke.mjs
+
+smoke: web help-check voices-check
 	$(NODE) scripts/smoke.cjs
 	$(NODE) scripts/lagrange-smoke.cjs
 
