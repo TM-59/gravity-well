@@ -78,15 +78,30 @@ async function freeze(page) {
   await page.clock.pauseAt(CLOCK_ORIGIN + 16 * Math.ceil((now - CLOCK_ORIGIN + 200) / 16));
 }
 /**
+ * An open scene is captured with its picture in place, not halfway through the fade.
+ * @param {import('playwright').Page} page
+ */
+async function settle(page) {
+  if (!(await page.locator('#scene').isVisible())) return;
+  await page.locator('#scene-art.ready').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    for (const motion of document.getElementById('scene')?.getAnimations({ subtree: true }) ?? [])
+      motion.finish();
+  });
+}
+/**
  * @param {import('playwright').Page} page
  * @param {string} name
  */
 async function capture(page, name) {
+  await settle(page);
+  const open = await page.locator('#scene').isVisible();
   await page.screenshot({
     path: `docs/images/${name}.jpg`,
     type: 'jpeg',
     quality: 88,
-    fullPage: true,
+    // An open scene covers the screen, not the page.
+    fullPage: !open,
   });
 }
 /* A pilot that only reads the screen's numbers and Ilse's count: Raise/Lower until the far side of the orbit touches the
