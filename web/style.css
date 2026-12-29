@@ -1424,6 +1424,9 @@ body:has(#scene:not([hidden])) .masthead {
   z-index: 41;
   background: #0a1118e0;
 }
+body:has(#scene:not([hidden])) .local {
+  display: none;
+}
 #scene-art {
   position: absolute;
   inset: 0;

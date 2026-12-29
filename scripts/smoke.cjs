@@ -339,6 +339,12 @@ async function run() {
     (await observe(page)).coach.seen.includes('voyage'),
     'the ice run lesson finishes on real raise, coast and match',
   );
+  await toAnswers(page);
+  await page.getByRole('button', { name: 'Leave for free flight' }).click();
+  check(
+    !(await page.locator('#scene').isVisible()) && (await observe(page)).mode === 0,
+    'the ending has a way back to free flight',
+  );
   const held = await flyIceRun(page, { route: 0, ilse: 1, shots: false });
   check(
     held.ending === 1 && /last call cut off/.test(held.endingText ?? ''),

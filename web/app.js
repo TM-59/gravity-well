@@ -364,6 +364,8 @@ function showScene() {
     options: words.options,
     result: card,
     answer,
+    // The run is over and this panel covers the flight buttons, so the last page has the way back to them.
+    leave: s.endings ? () => choose(0) : null,
     lines,
   };
   if (relabeling) story.reword(scene);

@@ -11,6 +11,7 @@
  * @property {string[]} options
  * @property {HTMLElement | null} result the card of a 'result' page
  * @property {(option: number) => void} answer
+ * @property {(() => void) | null} leave the way out beside the last answer, null while the run goes on
  * @property {() => string[][]} lines the scene's lines in the language of the moment, for the history
  */
 /**
@@ -121,6 +122,7 @@ export function createStoryView({ box, label, name, face }) {
           button(words, option ? 'answer' : 'answer primary', () => now.answer(option)),
         );
       });
+      if (now.leave) options.append(button(label('sc-leave'), 'answer leave', now.leave));
     } else
       options.append(
         button(label('sc-next'), 'next primary', () => turn(at + 1)),
