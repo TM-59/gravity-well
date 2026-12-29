@@ -10,7 +10,7 @@ EMCC    ?= emcc
 PYTHON  ?= python3
 NODE    ?= node
 
-.PHONY: all test bench story story-check web play smoke help-check voices-check plots clean theory-figs theory-check lagrange-plots
+.PHONY: all test bench story story-check web play smoke help-check voices-check voices-smoke plots clean theory-figs theory-check lagrange-plots
 all: gravity-well
 
 gravity-well: $(SRC) src/cr3bp.c src/lagrange.c src/roche.c src/assist.c src/decay.c src/eight.c src/belt.c src/kepler.c src/cluster.c src/influence.c src/main.c
@@ -123,6 +123,10 @@ help-check:
 # One voice a page in every scene, branch and ending, in both languages (no browser).
 voices-check:
 	$(NODE) scripts/voices-test.mjs
+
+# Every page of every scene on a desktop and a phone held both ways (local only).
+voices-smoke: web voices-check
+	$(NODE) scripts/voices-smoke.mjs
 
 smoke: web help-check voices-check
 	$(NODE) scripts/smoke.cjs
