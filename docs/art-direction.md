@@ -58,3 +58,26 @@ Five lighting and atmosphere stages (`assets/art/title-stage-0.jpg` through `ass
 | 4 | `assets/art/title-stage-4.jpg` | Any ending reached or `>= 85%` | Radiant golden-white sunrise over Lamp Quay flooding the upper sky |
 
 Only the single active stage image is loaded on entry; advancing a stage crossfades smoothly (`1.4s`, instant under `prefers-reduced-motion: reduce`).
+
+## The Ice Run: scene pictures and portraits (#133)
+
+Four key scenes have pictures of their own (Lamp Quay one per ending), the other three share the view from your seat, and each speaker has a portrait. All but the flare are original designs made for this game with the open model FLUX.2 [klein] 4B (Apache-2.0) from the prompts below. There is no reference image, no third-party material and no named style or work.
+
+Size 1152 × 656 (the portraits of Ilse and Pell 768 × 768), 4 steps. The outer 3 % was cut off, the scenes were saved as progressive JPEG and the portraits are 256 × 256 crops.
+
+Every prompt starts with "Painterly science fiction concept art illustration, deep navy and warm amber light, weathered industrial spacecraft interiors, soft film grain" and ends with "Main subject in the centre of the frame, wide cinematic composition, dark calm lower edge. No text, no letters, no logo, no border."
+
+| File in `assets/art/` | Shown in | Prompt (the part of its own) | Seed |
+|---|---|---|---|
+| `scene-dock.jpg` | Inner Dock, last shift | a woman of sixty with cropped white hair and a worn orange work suit stands with one hand on a large round pump wheel in a small space dock, frost covered pipes, blocks of blue ice in an open cargo hold, a round window shows a glowing orange star | 11 |
+| `scene-beacon.jpg` | The buoy | a young man with curly dark hair and a patched teal quilted jacket lifts a lit amber lantern onto a hook at the end of a long dim space quay, a round radar board with one bright green dot | 11 |
+| `scene-flare.jpg` | The flare | the right part of `title-stage-3.jpg` above, the same tug under the same flare, cropped to 16:9 | none |
+| `scene-quay-pod.jpg` | Lamp Quay, turned back | the same young man in an open round airlock door holding one lit lantern in each hand, facing the viewer with a quiet sad face | 11 |
+| `scene-quay-early.jpg` | Lamp Quay, held the heading | in a warm space canteen the same young man stands at a large round window beside one lit lantern, his back turned, two small children at a table hold metal cups of water | 11 |
+| `scene-cockpit.jpg`, `face-you.jpg` | The other scenes, and you | no face: two hands in worn grey space gloves hold the control levers of a small dark tug cockpit, a small orange star through the front window | 11 |
+| `face-ilse.jpg` | Ilse | head and shoulders portrait of the woman, calm tired face, orange glow from one side, plain dark metal wall behind | 11 |
+| `face-pell.jpg` | Pell | head and shoulders portrait of the young man, open hopeful face, amber lamp light, plain dark window behind | 11 |
+
+Each picture was opened at full size before it was taken: hands, faces, stray letters and broken shapes. One picture was made for each prompt. The one for the flare was turned down: "tug" had become a harbour boat floating in space, so that scene uses the title's own flare picture instead. The others passed.
+
+None of them is part of the first load. A scene asks for its picture when it opens, the picture fades in when it has arrived, and the words never wait for it. With the pictures blocked, the scene reads on the plain panel (`node scripts/voices-smoke.mjs` reads a run that way too).
