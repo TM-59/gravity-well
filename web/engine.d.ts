@@ -163,6 +163,19 @@ interface LabSnapshot extends LabState {
   coach: { lesson: string | null; step: number; seen: string[] };
 }
 
+/** window.recordsView: read-only status and preview hook for Records and the 5-stage hero. */
+interface RecordsView {
+  percent: number;
+  unlocked: number;
+  total: number;
+  stage: number;
+  stageCount: number;
+  artSrc: string;
+  open: () => void;
+  close: () => void;
+  previewStage: (stage: number) => Promise<void>;
+}
+
 interface Window {
   /** The shared how-to-play page (web/help.js). */
   readonly TmHelp: { mount(options: HelpOptions): { open(): void; close(): void } };
@@ -170,6 +183,8 @@ interface Window {
   readonly musicView?: BgmView;
   readonly orbitView?: { readonly snapshot: OrbitSnapshot | null };
   readonly lagrangeView?: { readonly snapshot: LabSnapshot | null };
+  /** Records and 5-stage title hero status (web/records.js). */
+  recordsView?: RecordsView;
   /** Common test hook of the playability gate. */
   __tmGate?: object;
   /** Font sizes passed to fillText, collected by scripts/lagrange-smoke.cjs. */

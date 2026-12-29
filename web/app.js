@@ -5,6 +5,19 @@ import { createCoach } from './coach.js';
 import { icons, text } from './help_text.js';
 import { startHowTo } from './howto.js';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.js';
+import {
+  buttonLabel,
+  completionPercent,
+  ITEMS,
+  loadRecords,
+  mountRecordsModal,
+  observeFlight,
+  observeVoyage,
+  saveRecords,
+  TITLE_STAGE_COUNT,
+  titleStage,
+  titleStageAsset,
+} from './records.js';
 import { SCENES_JA, SPEAKERS_JA } from './story-ja.js';
 
 /** @param {string} id */
@@ -598,6 +611,9 @@ function update() {
           : 's-manual-coast';
   say($('status'), statusKey);
   $('banner').hidden = true;
+  afterRecordChange(
+    observeFlight(recordsState, { mode: state.mode, status: state.status, dv: state.dv }),
+  );
 }
 function updateVoyage() {
   if (!state) return;
@@ -662,6 +678,15 @@ function updateVoyage() {
           : 'vb-tow',
   );
   banner.dataset.kind = state.banner === 1 ? 'clear' : 'fail';
+  afterRecordChange(
+    observeVoyage(recordsState, {
+      sceneId: state.scene >= 0 ? (SCENES[state.scene]?.id ?? null) : null,
+      leg: state.leg,
+      route: state.route,
+      ending: state.ending,
+      tows: state.tows,
+    }),
+  );
 }
 
 // ------------------------------------------------------------------ drawing
@@ -1190,6 +1215,105 @@ const help = window.TmHelp.mount({
   ],
 });
 $('help').addEventListener('click', help.open);
+// ------------------------------------------------------------------ records and evolving hero (#131)
+const recordsState = loadRecords();
+let activeTitleStage = titleStage(recordsState);
+let activeArtSrc = titleStageAsset(activeTitleStage);
+const heroArt = $as('hero-art', HTMLImageElement);
+const heroArtNext = $as('hero-art-next', HTMLImageElement);
+
+/**
+ * Loads one hero stage image lazily (only the active stage is fetched on startup).
+ * @param {number} stage
+ * @param {boolean} animate
+ * @returns {Promise<void>}
+ */
+function applyTitleStage(stage, animate) {
+  const clamped = Math.max(0, Math.min(TITLE_STAGE_COUNT - 1, Math.floor(stage)));
+  const src = titleStageAsset(clamped);
+  const img = new Image();
+  img.src = src;
+  return img
+    .decode()
+    .then(() => {
+      activeTitleStage = clamped;
+      activeArtSrc = src;
+      if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches || !heroArt.src) {
+        heroArtNext.classList.remove('fade-in');
+        heroArt.src = src;
+      } else {
+        heroArtNext.src = src;
+        heroArtNext.classList.remove('fade-in');
+        void heroArtNext.offsetWidth;
+        heroArtNext.classList.add('fade-in');
+        setTimeout(() => {
+          heroArt.src = src;
+          heroArtNext.classList.remove('fade-in');
+        }, 1450);
+      }
+      syncRecordsView();
+    })
+    .catch(() => {
+      if (!heroArt.src) heroArt.src = src;
+      syncRecordsView();
+    });
+}
+void applyTitleStage(activeTitleStage, false);
+
+function syncRecordsButtons() {
+  const label = buttonLabel(recordsState, getLang());
+  const fresh = recordsState.unseen.size > 0;
+  for (const btn of buttons('.records-open')) {
+    btn.textContent = label;
+    btn.classList.toggle('fresh', fresh);
+  }
+}
+
+let recordsFlying = false;
+const recordsModal = mountRecordsModal({
+  state: recordsState,
+  getLang,
+  onPause: (on) => {
+    if (on) recordsFlying = Boolean(engine) && !paused;
+    if (recordsFlying) pause(on);
+  },
+  onViewed: () => {
+    syncRecordsButtons();
+    syncRecordsView();
+  },
+});
+
+function syncRecordsView() {
+  window.recordsView = {
+    percent: completionPercent(recordsState),
+    unlocked: recordsState.unlocked.size,
+    total: ITEMS.length,
+    stage: activeTitleStage,
+    stageCount: TITLE_STAGE_COUNT,
+    artSrc: activeArtSrc,
+    open: () => recordsModal.open(),
+    close: () => recordsModal.close(),
+    previewStage: (stage) => applyTitleStage(stage, false),
+  };
+}
+
+/** @param {boolean} changed */
+function afterRecordChange(changed) {
+  if (!changed) return;
+  saveRecords(recordsState);
+  syncRecordsButtons();
+  const nextStage = titleStage(recordsState);
+  if (nextStage > activeTitleStage) {
+    void applyTitleStage(nextStage, true);
+  }
+  syncRecordsView();
+}
+
+for (const btn of buttons('.records-open')) {
+  btn.addEventListener('click', () => recordsModal.open());
+}
+syncRecordsButtons();
+syncRecordsView();
 // ------------------------------------------------------------------ music (docs/bgm.md)
 // Ballad on the welcome, manual flight and the demonstration, a pulse track while flying a leg of
 // the Ice Run, quiet music under a scene and its own track at Lamp Quay. Nothing loads before the
@@ -1222,6 +1346,8 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  syncRecordsButtons();
+  recordsModal.refresh();
 });
 langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
 setLang(startLang());
