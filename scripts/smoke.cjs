@@ -301,6 +301,8 @@ async function run() {
   await ready(page, `${origin}/`);
   check((await observe(page)).paused, 'starts paused');
   await capture(page, 'observatory');
+  // On a flowing clock the velocity turns too while the machine is busy between the click and the key.
+  await freeze(page);
   await page.getByRole('button', { name: 'Take control' }).click();
   await page.keyboard.down('a');
   await page.clock.runFor(400);
